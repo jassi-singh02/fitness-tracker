@@ -4,7 +4,7 @@ from datetime import date
 from sqlmodel import SQLModel, Field, Session, select, col
 from sqlalchemy import delete
 from db import get_session
-from models import MuscleGroup, LoadType, MeasuredBy, Exercise, ExerciseBase, ExerciseSecondaryMuscle, ExerciseCreate, ExerciseResponse, ExerciseUpdate
+from models import MuscleGroup, LoadType, MeasuredBy, Exercise, ExerciseBase, ExerciseSecondaryMuscle, ExerciseCreate, ExerciseResponse, ExerciseUpdate, SetEntry
 
 router = APIRouter(prefix="/exercises")
 
@@ -109,12 +109,38 @@ def delete_exercise(exercise_id: int, session: Session = Depends(get_session)):
     if deleted_exercise is None:
         raise HTTPException(status_code=404, detail = "invalid id: exercise not found")
 
-    response = to_response(deleted_exercise, session)
+    # check if a set exists for this exercise
+    query = select(SetEntry).where(SetEntry.exercise_id == deleted_exercise.id)
+    first = session.exec(query).first()
 
-    session.exec(
-        delete(ExerciseSecondaryMuscle).where(col(ExerciseSecondaryMuscle.exercise_id) == exercise_id)
-    )
+    # if they don't, go ahead with hard deleting the exercise
+    if first is None:
+        response = to_response(deleted_exercise, session)
 
-    session.delete(deleted_exercise)
+        session.exec(
+            delete(ExerciseSecondaryMuscle).where(col(ExerciseSecondaryMuscle.exercise_id) == exercise_id)
+        )
+
+        session.delete(deleted_exercise)
+        session.commit()
+        return response
+    
+    # if they do, archive the exercise instead
+    if deleted_exercise.archived_at is not None:
+        raise HTTPException(status_code=409, detail = "the exercise is already archived and it has sets recorded. Can't be deleted")
+    
+    deleted_exercise.archived_at = date.today()
+    session.add(deleted_exercise)
     session.commit()
-    return response
+    session.refresh(deleted_exercise)
+    return to_response(deleted_exercise, session)
+
+
+
+    
+
+
+
+    
+
+    
