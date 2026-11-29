@@ -1,40 +1,10 @@
 from fastapi import APIRouter, HTTPException, Depends
-from pydantic import model_validator
-from datetime import date
 from sqlmodel import SQLModel, Field, Session, select, col
-from sqlalchemy import delete
 from db import get_session
-from enum import Enum
 from routers.exercises import Exercise, LoadType, MeasuredBy
-from routers.workouts import Workout
+from models import SetEntryBase, SetEntry, SetEntryCreate, SetEntryResponse, SetEntryUpdate, Workout
 
 router = APIRouter()
-
-class SetEntryBase(SQLModel):
-    weight: float | None = None
-    reps: int | None = Field(default=None, gt=0)
-    duration_seconds: float | None = Field(default=None, gt=0)
-    note: str | None = None
-
-class SetEntry(SetEntryBase, table=True):
-    __tablename__ = "set_entry" # type: ignore
-    id: int | None = Field(default=None, primary_key=True)
-    exercise_id: int = Field(foreign_key="exercise.id", ondelete="RESTRICT")
-    workout_id: int = Field(foreign_key="workout.id", ondelete="CASCADE")
-
-class SetEntryCreate(SetEntryBase):
-    exercise_id: int
-
-class SetEntryResponse(SetEntryBase):
-    id: int
-    exercise_id: int
-    workout_id: int
-
-class SetEntryUpdate(SQLModel):
-    weight: float | None = None
-    reps: int | None = Field(default=None, gt=0)
-    duration_seconds: float | None = Field(default=None, gt=0)
-    note: str | None = None
 
 # helper function to check if the set matches input for the exercise
 def check_exercise_fields(exercise: Exercise, weight: float | None, reps: int | None, duration_seconds: float | None):

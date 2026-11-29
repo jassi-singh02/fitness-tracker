@@ -1,34 +1,10 @@
 from fastapi import APIRouter, HTTPException, Depends
-from pydantic import model_validator
 from datetime import date
 from sqlmodel import SQLModel, Field, Session, select, col
-from sqlalchemy import delete
 from db import get_session
-from enum import Enum
+from models import WorkoutBase, Workout, WorkoutCreate, WorkoutResponse, WorkoutUpdate, WorkoutDetailResponse, SetEntry, SetEntryResponse
 
 router = APIRouter(prefix="/workouts")
-
-# base model top inherit from
-class WorkoutBase(SQLModel):
-    performed_on: date = Field(default_factory=date.today)
-    notes: str | None = None
-
-# SQL table model for workouts
-class Workout(WorkoutBase, table=True):
-    id: int | None = Field(default=None, primary_key=True)
-
-# the request body that the client sends to create a workout
-class WorkoutCreate(WorkoutBase):
-    pass
-
-# the json response that we give to the client
-class WorkoutResponse(WorkoutBase):
-    id: int
-
-# the request body for PATCH to edit workouts
-class WorkoutUpdate(SQLModel):
-    performed_on: date | None = None
-    notes: str | None = None
 
 @router.post("", response_model = WorkoutResponse)
 def create_workout(workout: WorkoutCreate, session: Session = Depends(get_session)):
@@ -38,12 +14,22 @@ def create_workout(workout: WorkoutCreate, session: Session = Depends(get_sessio
     session.refresh(newWorkout)
     return newWorkout
 
-@router.get("/{workout_id}", response_model=WorkoutResponse)
+@router.get("/{workout_id}", response_model=WorkoutDetailResponse)
 def get_workout(workout_id: int, session: Session = Depends(get_session)):
     workout = session.get(Workout, workout_id)
     if workout is None:
         raise HTTPException(status_code=404, detail="Invalid ID, workout not found")
-    return workout
+
+    # SELECT * FROM set_entry WHERE workout_id = <the id> ORDER BY id
+    query = select(SetEntry).where(SetEntry.workout_id == workout_id).order_by(col(SetEntry.id).asc())
+    executedQuery = session.exec(query).all()
+    
+    # now we convert each item in that query list to a SetEntryResponse and put it in a list
+    workoutSets = [SetEntryResponse.model_validate(entry) for entry in executedQuery]
+
+    # package it up together with WorkoutDetailResponse now!
+    return WorkoutDetailResponse(**workout.model_dump(), sets=workoutSets)
+
 
 # this query can give you all workouts in a list or a filter for the performed_on date
 @router.get("", response_model=list[WorkoutResponse])
