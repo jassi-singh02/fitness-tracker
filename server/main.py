@@ -1,6 +1,7 @@
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 from fastapi.exceptions import RequestValidationError
+from fastapi.middleware.cors import CORSMiddleware
 from contextlib import asynccontextmanager
 from db import create_db_and_tables
 from config import settings
@@ -20,6 +21,13 @@ app.include_router(workouts.router)
 app.include_router(sets.router)
 
 logger = logging.getLogger("uvicorn")
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["http://localhost:5173"],
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
 
 #  defining what the error and status codes look like
 @app.middleware("http")
