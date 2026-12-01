@@ -230,3 +230,5 @@ fitness_tracker_phase5.md
 __pycache__
 
 .vscode
+
+node_modules/
