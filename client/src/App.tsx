@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { ExerciseList } from "./pages/ExerciseList"
 
 function App() {
-  // const [count, setCount] = useState(0)
+  const [exerciseState, setExerciseListState] = useState([])
 
   return (
   <div> 

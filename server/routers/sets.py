@@ -83,7 +83,7 @@ def get_sets(exercise_id: int, session: Session = Depends(get_session)):
     query = select(SetEntry) # SELECT FROM SetEntry
     # match SetEntry FK to user inputted PK (exercise_id) and then do a JOIN with workout
     # so that for each row, we get the workout row whose ID matches with setEntry's FK workout_id
-    query = query.where(SetEntry.exercise_id == exercise_id).join(Workout, SetEntry.workout_id == Workout.id)
+    query = query.where(SetEntry.exercise_id == exercise_id).join(Workout, col(SetEntry.workout_id) == col(Workout.id))
     # with this we can order the list by the workout.performed_on field
     query = query.order_by(col(Workout.performed_on).desc(), col(SetEntry.id).desc())
     return session.exec(query).all()
@@ -97,6 +97,9 @@ def edit_entry(set_id: int, updated_entry: SetEntryUpdate, session: Session = De
         raise HTTPException(status_code=404, detail="Invalid ID, entry not found")
 
     setExercise = session.get(Exercise, stored_setEntry.exercise_id)
+
+    if setExercise is None:
+        raise HTTPException(status_code=404, detail="Exercise not found")
 
     updates = updated_entry.model_dump(exclude_unset=True)
     check_exercise_fields(setExercise, updates.get("weight", stored_setEntry.weight), updates.get("reps", stored_setEntry.reps), updates.get("duration_seconds", stored_setEntry.duration_seconds))
