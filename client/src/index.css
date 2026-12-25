@@ -241,6 +241,11 @@ select {
   border-radius: 10px;
 }
 
+/* Straight on the page instead of in a card, so it needs the card color to stand out */
+main > .field > select {
+  background: var(--surface);
+}
+
 .number {
   font-size: 24px !important;
   font-weight: 600 !important;
@@ -256,6 +261,7 @@ select {
 
 .row > button {
   flex: 1;
+  min-height: var(--tap);
 }
 
 /* Two or more choices side by side, one of them picked. Real radio buttons underneath. */
@@ -410,6 +416,11 @@ section {
 
 /* --- Progress chart --- */
 
+/* A tap focuses the chart so the arrow keys work, but only keyboard users need to see the outline */
+.chart svg:focus:not(:focus-visible) {
+  outline: none;
+}
+
 .chart {
   margin: 0;
 }
@@ -469,4 +480,8 @@ section {
   display: flex;
   align-items: center;
   gap: 8px;
+}
+
+.legend svg {
+  flex: none;
 }
