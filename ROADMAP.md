@@ -6,7 +6,7 @@ Updated Dec 25, 2026. This replaces the older planning docs in `plans/`.
 - `[ ]` is still to do.
 - If this doc and the code disagree, ask before changing either one.
 
-**Where things stand:** most of Phase 5 (backend) is done. In Phase 6 (frontend), the exercise list loads from the API and nothing else is built. Phase 7 (login, deploy) hasn't started.
+**Where things stand:** Phase 5 (backend) and Phase 6 (frontend) are done and work together locally. Phase 7 (login, deploy) hasn't started.
 
 ---
 
@@ -39,7 +39,7 @@ One note line becomes one row per working set; warm-ups aren't logged (mention o
 | Field | Type | Example |
 | --- | --- | --- |
 | `id` | int, primary key | 1 |
-| `name` | str, unique ignoring case (uniqueness not built yet, see 5e) | Bench Press |
+| `name` | str, unique ignoring case, never blank | Bench Press |
 | `muscle_group` | primary muscle, one of the 44 in `MuscleGroup` | Chest |
 | `load_type` | `external` / `bodyweight` | external (Bench), bodyweight (Pull-up) |
 | `measured_by` | `reps` / `time`, default `reps` | reps (Bench), time (Plank) |
@@ -119,18 +119,20 @@ GROUP BY e.muscle_group;
 
 Then add those counts up into the main groups, and sort by most sets, then by name.
 
-Label rule: a main group is named only if it has **at least 25% of the day's sets**. Back 12 / Biceps 9 / Shoulders 2 → "Back & Biceps" (Shoulders is 9%). An even three-way day (8/8/8) names all three. Roll up before applying the 25%, so a day split across Lats, Rhomboids and Traps still reads "Back". A workout with no sets yet shows just its date. Because the label is computed, it can never go stale as sets are added.
+Label rule: a main group is named only if it has **at least 25% of the day's sets**. Back 12 / Biceps 9 / Shoulders 2 → "Back & Biceps" (Shoulders is 9%). An even three-way day (8/8/8) names all three. Roll up before applying the 25%, so a day split across Lats, Rhomboids and Traps still reads "Back". A workout with no sets yet shows just its date, and so does a day split so evenly that no group reaches 25%. The API sends `label: null` for both. Because the label is computed, it can never go stale as sets are added.
 
 ### Integrity rules
 
 | Rule | Where it's enforced | Built |
 | --- | --- | --- |
-| No two exercises with the same name (ignoring case) | unique index, returned as a 409; the frontend warns about near-duplicates like "bench" vs "bench press" | no |
-| Re-creating an archived exercise's name | refused by the unique index → unarchive it instead, history comes back | no |
-| `load_type` never changes after creation | left out of `ExerciseUpdate` | no, it can still be edited |
-| Exactly one of `reps` / `duration_seconds`, matching `measured_by` | sets route (422), plus a Postgres `CHECK` backstop | route yes, `CHECK` no |
+| No two exercises with the same name (ignoring case) | unique index, returned as a 409; the frontend warns about near-duplicates like "bench" vs "bench press" | yes |
+| Re-creating an archived exercise's name | refused with a 409 that says to unarchive it instead, history comes back | yes |
+| `load_type` never changes after creation | left out of `ExerciseUpdate`, so sending it does nothing | yes |
+| `measured_by` can't change once the exercise has sets | exercise update route (409) | yes |
+| Exactly one of `reps` / `duration_seconds`, matching `measured_by` | sets route (422), plus a Postgres `CHECK` backstop | yes |
 | `external` exercises need a weight above 0 | sets route (422) | yes |
 | `reps` and `duration_seconds` above 0 | Pydantic `Field(gt=0)` | yes |
+| Weights and durations are real numbers, not `NaN` or infinity | Pydantic `FiniteFloat` (422) | yes |
 | Deleting a workout deletes its sets | FK `ON DELETE CASCADE` | yes |
 | An exercise with sets can't be hard-deleted | FK `ON DELETE RESTRICT`; `DELETE /exercises/{id}` sets `archived_at` instead (no sets → real delete) | yes |
 | Archived exercises hide from the picker but keep their history | list route hides them unless `include_archived=true` | yes |
@@ -156,12 +158,12 @@ Label rule: a main group is named only if it has **at least 25% of the day's set
 ### Request models (what the client sends)
 
 - **`ExerciseCreate`** — `name`, `muscle_group`, `load_type`, `measured_by` (default `reps`), `secondary_muscle_groups` (default `[]`)
-- **`ExerciseUpdate`** — any of `name`, `muscle_group`, `measured_by`, `archived_at`, `secondary_muscle_groups`. `load_type` is still in here and needs to come out (5e). Sending `archived_at: null` unarchives.
+- **`ExerciseUpdate`** — any of `name`, `muscle_group`, `measured_by`, `archived_at`, `secondary_muscle_groups`. No `load_type`, so it can't change. Sending `archived_at: null` unarchives.
 - **`WorkoutCreate`** / **`WorkoutUpdate`** — `performed_on`, `notes` (both optional)
-- **`SetEntryCreate`** — `exercise_id`, `weight`, `reps`, `duration_seconds`, `note`. `workout_id` comes from the path, not the body.
+- **`SetEntryCreate`** — `exercise_id`, `weight`, `reps`, `duration_seconds`, `note`. Sent as a list, even for one set. `workout_id` comes from the path, not the body.
 - **`SetEntryUpdate`** — `weight`, `reps`, `duration_seconds`, `note`
 
-Each has a matching `...Response` with `id` added. `WorkoutResponse` will also carry computed fields the table doesn't have: `muscle_groups` (each main group with its set count, most sets first) and `label` (the 25% rule).
+Each has a matching `...Response` with `id` added. `WorkoutResponse` also carries computed fields the table doesn't have: `muscle_groups` (each main group with its set count, like `{"name": "Chest", "sets": 3}`, most sets first) and `label` (the 25% rule).
 
 ### Decisions already made
 
@@ -171,6 +173,10 @@ Each has a matching `...Response` with `id` added. `WorkoutResponse` will also c
 4. **Exercise names** — "bench" and "bench press" become one canonical exercise picked from a list.
 5. **Empty entries** — an exercise with no data is simply not logged.
 6. **An exercise with no sets** — its history is an empty list `[]`. A 404 means the exercise itself doesn't exist.
+7. **High reps** — Epley gets unreliable above 10 reps, so those points are kept but flagged (`high_reps: true`). The chart draws them as hollow dots.
+8. **Where the 1RM math happens** — in Python (`server/progress.py`), after fetching the sets.
+9. **Changing `measured_by`** — blocked once the exercise has sets, because old sets would stop matching.
+10. **Frontend state** — server data lives in TanStack Query's cache. Changing a set re-fetches the workout on screen (its sets and label come together) and marks the workout list and progress as out of date. The keys are listed at the top of `client/src/queries.ts`.
 
 ---
 
@@ -196,32 +202,32 @@ Each has a matching `...Response` with `id` added. `WorkoutResponse` will also c
 - [x] `GET /workouts/{id}` — the day with all its sets
 - [x] `GET`, `PATCH` and `DELETE` for `/sets/{id}`
 - [x] `GET /exercises/{id}/sets` — one lift's history across all days, newest first
-- [x] `POST /workouts/{id}/sets` — logs one set
-- [ ] Change `POST /workouts/{id}/sets` to take a **list** of sets, saved in one transaction (all or nothing). Return the saved sets as a list. Keep today's checks and status codes: 404 for a missing workout, 422 for a missing or archived exercise. If any set is invalid, none are saved. The frontend's 3 × 8 @ 235 quick entry and "+ same again" button both just build this list.
-- [ ] Add the computed `muscle_groups` and `label` to workout responses (see Workout label)
+- [x] `POST /workouts/{id}/sets` takes a **list** of sets, saved in one transaction (all or nothing), and returns them as a list. Status codes: 404 for a missing workout, 422 for a missing or archived exercise. If any set is invalid, none are saved. The frontend's 3 × 8 @ 235 quick entry and "+ same again" button both just build this list.
+- [x] Add the computed `muscle_groups` and `label` to workout responses (see Workout label)
 
 ### 5d — `GET /exercises/{id}/progress`
 
-- [ ] Estimated 1RM per workout, using Epley: `e1RM = weight * (1 + reps / 30)`
-- [ ] A session = one `Workout`: compute e1RM for each set, keep the best per workout
-- [ ] Metric depends on exercise type (see Progress, by exercise type)
+- [x] Estimated 1RM per workout, using Epley: `e1RM = weight * (1 + reps / 30)`
+- [x] A session = one `Workout`: compute e1RM for each set, keep the best per workout
+- [x] Metric depends on exercise type (see Progress, by exercise type)
 
 ### 5e — Close the gaps in the rules
 
-- [ ] Unique exercise names, ignoring case: a unique index on `lower(name)`, and a 409 on create and rename
-- [ ] Take `load_type` out of `ExerciseUpdate`. Changing it would change what past sets mean.
-- [ ] Postgres `CHECK`: exactly one of `reps` / `duration_seconds`
-- [ ] `PATCH /exercises/{id}` with `null` for a required field such as `name` returns a 500 today; return a 422
+- [x] Unique exercise names, ignoring case: a unique index on `lower(name)`, and a 409 on create and rename
+- [x] Take `load_type` out of `ExerciseUpdate`. Changing it would change what past sets mean.
+- [x] Postgres `CHECK`: exactly one of `reps` / `duration_seconds`
+- [x] `PATCH /exercises/{id}` with `null` for a required field such as `name` returns a 422
+- [x] 500 errors carry the CORS headers, so the frontend can read them
 
-`create_all` only creates missing tables. It won't add the index or the `CHECK` to tables that already exist, so those need to be run in `psql` as well.
+`create_all` only creates missing tables. It won't add the index or the `CHECK` to tables that already exist, so an older database needs `server/sql/phase5.sql` run once. My local one is already done.
 
 ### 5f — Tests
 
-- [x] Exercises (19 tests) and workout edits (2 tests)
-- [ ] Sets: the validation rules, 404s, and all-or-nothing saving
-- [ ] Workout labels: the 25% rule, the roll-up into main groups, and a workout with no sets
-- [ ] Progress: the 1RM math and all three metrics
-- [ ] Everything added in 5e
+- [x] Exercises and workout edits
+- [x] Sets: the validation rules, 404s, and all-or-nothing saving
+- [x] Workout labels: the 25% rule, the roll-up into main groups, and a workout with no sets
+- [x] Progress: the 1RM math and all three metrics
+- [x] Everything added in 5e
 
 ---
 
@@ -232,20 +238,24 @@ A small React app against the local API, with three screens. It gets used on a p
 - [x] Scaffold with **Vite** in `client/`
 - [x] Add **CORS** middleware to FastAPI
 - [x] Put the API base URL in a Vite env variable (`VITE_API_URL`)
-- [ ] Remove the unused `useState` line in `App.tsx`; it makes `npm run build` fail
+- [x] Remove the unused `useState` line in `App.tsx` that made `npm run build` fail
+- [x] Tests with Vitest and Testing Library (`npm test`)
 
 Screens, scope kept tight:
 
 1. **Exercise list**
    - [x] See all exercises, with loading, error and empty states
-   - [ ] Create a new one
-2. **Workout logger** (`WorkoutDetail.tsx` and `SetRow.tsx` are empty files so far)
-   - [ ] Start a workout with a date, add sets as you go
-   - [ ] 3 × 8 @ weight quick entry and a "+ same again" button
-   - [ ] + Added / − Assist toggle for bodyweight exercises
-   - [ ] The label fills in live
+   - [x] Create a new one
+2. **Workout logger**
+   - [x] Start a workout with a date, add sets as you go
+   - [x] 3 × 8 @ weight quick entry and a "+ same again" button
+   - [x] + Added / − Assist toggle for bodyweight exercises
+   - [x] The label fills in live
+   - [x] Tap a set to fix or delete it, and delete a whole workout
 3. **Progress chart**
-   - [ ] The exercise's progress metric over time
+   - [x] The exercise's progress metric over time
+
+The API can also do these, but no screen does them yet: edit, archive or unarchive an exercise, and edit a workout's date or notes.
 
 ---
 
@@ -279,10 +289,6 @@ Without this, anyone with the link could read, change or delete my data. The app
 
 Ask me about these when you reach them.
 
-- **High reps (5d).** Epley gets unreliable above roughly 10 reps. Cap, flag, or ignore?
-- **Where the 1RM math happens (5d).** Python after fetching rows, or SQL with `GROUP BY`? Both are valid; the SQL route shows off my SQL background.
-- **Changing `measured_by` (5e).** Today it can be edited even when the exercise already has sets, which leaves old sets that no longer match. Block it once sets exist?
-- **Frontend state (Phase 6).** Where does state live, and what has to re-fetch after logging a set?
 - **How long a login lasts (7a).** Long enough not to get logged out mid-workout; 30 days would do it.
 
 ## Later (adding these doesn't touch existing data)
@@ -295,4 +301,4 @@ Ask me about these when you reach them.
 
 Finish Phase 5, then build React (Phase 6) before deploying (Phase 7). Deploying the API first would de-risk deployment early, but building against the local API keeps every moving part on my own machine.
 
-Next step: finish 5c, starting with logging a list of sets.
+Next step: Phase 7, starting with the login (7a).

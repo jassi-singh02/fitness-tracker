@@ -13,21 +13,26 @@ I designed and built the entire backend myself: the data model, the API, the val
 **Backend**
 
 - Add, edit, list and delete exercises, each with a primary muscle and any secondary muscles
-- Log workouts by date, and the sets in each one
+- Log workouts by date, and several sets at once, saved all or nothing
+- Names each workout from what was trained, like "Chest & Triceps"
+- Tracks progress per exercise: estimated one-rep max, best added weight, or longest hold
 - See the full history of any exercise, newest first
 - Handles weighted, bodyweight, assisted and timed exercises. An assisted pull-up is saved as a negative weight and a weighted one as a positive, so progress stays on one line.
 - Exercises with history are archived instead of deleted, so past workouts are never lost
 
 **Frontend**
 
-- Shows the exercise list from the API. The rest is in progress.
+- Built for one hand on a phone, in light and dark mode
+- Log sets with quick entry (3 × 8 @ 235) or a "same again" button, and fix mistakes by tapping a set
+- Create exercises, with a warning if a similar one exists
+- See each exercise's progress as a chart
 
-**Next:** the workout logging screen, progress charts with estimated one-rep max, a login, and putting it online. The full plan is in [ROADMAP.md](ROADMAP.md).
+**Next:** a login, and putting it online. The full plan is in [ROADMAP.md](ROADMAP.md).
 
 ## Built with
 
 - **Backend:** Python, FastAPI, SQLModel, PostgreSQL, pytest
-- **Frontend:** React, TypeScript, Vite
+- **Frontend:** React, TypeScript, Vite, TanStack Query, React Router, Vitest
 
 ## How the data fits together
 
@@ -94,4 +99,11 @@ source venv/bin/activate
 pytest
 ```
 
-The tests use a temporary in-memory database, so they never touch your real data.
+The backend tests use a temporary in-memory database, so they never touch your real data.
+
+```bash
+cd client
+npm test
+```
+
+The frontend tests use a fake API, so nothing needs to be running.
