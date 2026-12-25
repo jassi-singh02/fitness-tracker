@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Link } from 'react-router'
 import { ExerciseForm } from '../components/ExerciseForm'
 import { useExercises } from '../queries'
 
@@ -29,9 +30,11 @@ function List({ query }: { query: ReturnType<typeof useExercises> }) {
   return (
     <ul className="list">
       {active.map((exercise) => (
-        <li key={exercise.id} className="list-row">
-          <strong>{exercise.name}</strong>
-          <span className="soft small">{[exercise.muscle_group, ...exercise.secondary_muscle_groups].join(', ')}</span>
+        <li key={exercise.id}>
+          <Link className="list-row" to={`/progress/${exercise.id}`}>
+            <strong>{exercise.name}</strong>
+            <span className="soft small">{[exercise.muscle_group, ...exercise.secondary_muscle_groups].join(', ')}</span>
+          </Link>
         </li>
       ))}
     </ul>
