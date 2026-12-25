@@ -259,7 +259,7 @@ The API can also do these, but no screen does them yet: edit, archive or unarchi
 
 ---
 
-## Phase 7 — Ship it (the part recruiters see)
+## Phase 7 — Ship it (login, deploy, docs)
 
 ### 7a — Login (before anything goes online)
 
