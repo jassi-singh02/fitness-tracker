@@ -6,7 +6,9 @@ I used to keep my workouts in a notes app. That works for writing things down, b
 
 ## Who built what
 
-I designed and built the entire backend myself: the data model, the API, the validation rules and the tests. [This commit](https://github.com/jassi-singh02/fitness-tracker/tree/a8f996dc2ebbc1a1182818ef07c698bea6609491/server) is the backend exactly as I wrote it.
+I designed the app and built the first version of the backend myself: the data model, the API for exercises, workouts and sets, the validation rules and the first tests. I also built the first screen, the exercise list. [This commit](https://github.com/jassi-singh02/fitness-tracker/tree/a8f996dc2ebbc1a1182818ef07c698bea6609491) is the code as I wrote it.
+
+I built the rest with [Claude Code](https://claude.com/claude-code), following the plan in [ROADMAP.md](ROADMAP.md): logging several sets at once, workout labels, progress tracking, stricter rules, most of the tests, and the workout and progress screens. I planned the features and made the main design choices, and Claude wrote the code.
 
 ## What works today
 
