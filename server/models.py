@@ -1,6 +1,8 @@
 from datetime import date
 from enum import Enum
-from pydantic import field_validator, model_validator
+from typing import Annotated
+from pydantic import StringConstraints, field_validator, model_validator
+from sqlalchemy import Index, text
 from sqlmodel import SQLModel, Field
 
 # ---- Enums for the Exercise
@@ -78,6 +80,9 @@ class LoadType(str, Enum):
 
 # --- Exercise Models ----
 
+# What a client can send as a name: spaces around it are trimmed, and it can't be blank
+ExerciseName = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)]
+
 class ExerciseSecondaryMuscle(SQLModel, table=True):
     exercise_id: int = Field(foreign_key="exercise.id", primary_key=True)
     muscle_group: MuscleGroup = Field(primary_key=True)
@@ -91,10 +96,13 @@ class ExerciseBase(SQLModel):
     archived_at: date | None = None
 
 class Exercise(ExerciseBase, table=True):
+    # "Bench Press" and "bench press" count as the same name
+    __table_args__ = (Index("uq_exercise_name_lower", text("lower(name)"), unique=True),)
     id: int | None = Field(default=None, primary_key=True)
 
 class ExerciseCreate(ExerciseBase):
     # The model that the client sends in w/o ID
+    name: ExerciseName
     secondary_muscle_groups: list[MuscleGroup] = []
 
     # Pydantic runs this automatically on every POST, after the fields are filled in
@@ -117,7 +125,7 @@ class ExerciseResponse(ExerciseBase):
 # This is for the patch route, everything is optional for the client to edit
 # load_type is left out on purpose: changing it would change what past sets mean
 class ExerciseUpdate(SQLModel):
-    name: str | None = None
+    name: ExerciseName | None = None
     muscle_group: MuscleGroup | None = None
     measured_by: MeasuredBy | None = None
     archived_at: date | None = None

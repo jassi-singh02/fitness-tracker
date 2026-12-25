@@ -1,5 +1,7 @@
 import pytest
+from sqlalchemy.exc import IntegrityError
 from sqlmodel import select
+from models import Exercise
 from routers.exercises import ExerciseSecondaryMuscle
 
 BENCH = {
@@ -79,7 +81,47 @@ def test_duplicate_secondaries_are_rejected(client):
     assert "duplicates" in response.json()["errors"][0]["message"]
 
 
+def test_create_duplicate_name_returns_409(client):
+    create(client)
+    response = client.post("/exercises", json={**BENCH, "name": "bench PRESS"})
+    assert response.status_code == 409
+    assert len(client.get("/exercises").json()) == 1
+
+
+def test_create_archived_name_says_to_unarchive(client):
+    create(client, archived_at="2026-11-09")
+    response = client.post("/exercises", json=BENCH)
+    assert response.status_code == 409
+    assert "archived" in response.json()["detail"]
+
+
+# The route checks first, but the index is what guarantees it
+def test_database_refuses_duplicate_names(client, session):
+    create(client)
+    session.add(Exercise(name="BENCH PRESS", muscle_group="Chest", load_type="external"))
+    with pytest.raises(IntegrityError):
+        session.commit()
+    session.rollback()
+
+
+def test_create_trims_the_name(client):
+    assert create(client, name="  Bench Press ")["name"] == "Bench Press"
+
+
+@pytest.mark.parametrize("name", ["", "   "])
+def test_blank_names_are_rejected(client, name):
+    assert client.post("/exercises", json={**BENCH, "name": name}).status_code == 422
+    created = create(client)
+    assert client.patch(f"/exercises/{created['id']}", json={"name": name}).status_code == 422
+
+
 # ---------- GET ----------
+
+def test_list_is_sorted_by_name(client):
+    for name in ["Squat", "bench press", "Deadlift"]:
+        create(client, name=name)
+    assert [e["name"] for e in client.get("/exercises").json()] == ["bench press", "Deadlift", "Squat"]
+
 
 def test_get_exercise_includes_secondaries(client):
     created = create(client)
@@ -123,6 +165,21 @@ def test_patch_one_field_leaves_everything_else(client):
     assert data["name"] == "Flat Bench Press"
     assert data["muscle_group"] == "Chest"
     assert set(data["secondary_muscle_groups"]) == {"Front Delts", "Triceps"}
+
+
+def test_rename_to_a_taken_name_returns_409(client):
+    create(client)
+    other = create(client, name="Incline Bench Press")
+    response = client.patch(f"/exercises/{other['id']}", json={"name": "BENCH press"})
+    assert response.status_code == 409
+    assert client.get(f"/exercises/{other['id']}").json()["name"] == "Incline Bench Press"
+
+
+def test_rename_can_change_only_the_capitals(client):
+    created = create(client)
+    response = client.patch(f"/exercises/{created['id']}", json={"name": "BENCH PRESS"})
+    assert response.status_code == 200
+    assert response.json()["name"] == "BENCH PRESS"
 
 
 def test_patch_secondaries_replaces_the_list(client):

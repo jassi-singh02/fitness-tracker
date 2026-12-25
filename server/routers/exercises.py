@@ -2,7 +2,7 @@ from fastapi import APIRouter, HTTPException, Depends
 from pydantic import model_validator
 from datetime import date
 from sqlmodel import SQLModel, Field, Session, select, col
-from sqlalchemy import delete
+from sqlalchemy import delete, func
 from db import get_session
 from models import MuscleGroup, LoadType, MeasuredBy, Exercise, ExerciseBase, ExerciseSecondaryMuscle, ExerciseCreate, ExerciseResponse, ExerciseUpdate, SetEntry
 
@@ -32,8 +32,22 @@ def has_sets(exercise_id: int, session: Session) -> bool:
     query = select(SetEntry.id).where(SetEntry.exercise_id == exercise_id)
     return session.exec(query).first() is not None
 
+# Raises a 409 if a different exercise already has this name, ignoring case.
+# The unique index is the real guarantee, this gives the client a message it can show.
+def check_name_is_free(name: str, session: Session, own_id: int | None = None):
+    query = select(Exercise).where(func.lower(Exercise.name) == func.lower(name))
+    taken_by = session.exec(query).first()
+
+    if taken_by is None or taken_by.id == own_id:
+        return
+    if taken_by.archived_at is not None:
+        raise HTTPException(status_code=409, detail=f"{taken_by.name} already exists but is archived. Unarchive it to get its history back")
+    raise HTTPException(status_code=409, detail=f"{taken_by.name} already exists")
+
 @router.post("", response_model=ExerciseResponse)
 def add_exercise(exercise: ExerciseCreate, session: Session = Depends(get_session)):
+    check_name_is_free(exercise.name, session)
+
     newExercise = Exercise.model_validate(
         exercise.model_dump(exclude={"secondary_muscle_groups"})
     )
@@ -59,6 +73,7 @@ def list_exercises(muscle_group: MuscleGroup | None = None, include_archived: bo
     if not include_archived:
         query = query.where(Exercise.archived_at == None)
 
+    query = query.order_by(func.lower(Exercise.name))
     exercises = session.exec(query).all()
     return [to_response(e, session) for e in exercises]
 
@@ -81,6 +96,9 @@ def edit_exercise(exercise_id: int, exercise: ExerciseUpdate, session: Session =
     # we only update the fields that the client sends us
     updates = exercise.model_dump(exclude_unset=True)
     new_groups = updates.pop("secondary_muscle_groups", None)
+
+    if "name" in updates:
+        check_name_is_free(updates["name"], session, own_id=exercise_id)
 
     # Switching between reps and time would leave old sets that no longer match the exercise
     new_measured_by = updates.get("measured_by", stored_exercise.measured_by)
