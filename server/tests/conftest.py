@@ -1,6 +1,7 @@
 # Shared pytest fixtures: available to every test file in this folder, no import needed.
 import pytest
 from fastapi.testclient import TestClient
+from sqlalchemy import event
 from sqlmodel import SQLModel, Session, create_engine
 from sqlmodel.pool import StaticPool
 
@@ -16,6 +17,8 @@ def session():
         connect_args={"check_same_thread": False},
         poolclass=StaticPool,
     )
+    # SQLite ignores foreign keys unless asked. Postgres always enforces them.
+    event.listen(engine, "connect", lambda connection, _: connection.execute("PRAGMA foreign_keys=ON"))
     SQLModel.metadata.create_all(engine)
     with Session(engine) as session:
         yield session

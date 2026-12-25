@@ -236,7 +236,7 @@ def test_patch_cannot_change_load_type(client):
 def log_bench_set(client, exercise_id):
     workout = client.post("/workouts", json={}).json()
     response = client.post(f"/workouts/{workout['id']}/sets",
-                           json={"exercise_id": exercise_id, "weight": 165, "reps": 6})
+                           json=[{"exercise_id": exercise_id, "weight": 165, "reps": 6}])
     assert response.status_code == 200, response.text
 
 
