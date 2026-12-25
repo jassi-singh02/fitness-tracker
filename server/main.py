@@ -22,21 +22,27 @@ app.include_router(sets.router)
 
 logger = logging.getLogger("uvicorn")
 
+#  defining what the error and status codes look like
+@app.middleware("http")
+async def log_requests(request, call_next):
+    start = time.time()
+    try:
+        response = await call_next(request)
+    except Exception as exc:
+        # turning it into a response here means it still passes through CORS below on the way out
+        response = await catch_all(request, exc)
+    duration_ms = (time.time() - start) * 1000
+    logger.info(f"{request.method} {request.url.path} -> {response.status_code} ({duration_ms:.1f}ms)")
+    return response
+
+# The last middleware added is the outermost one, so CORS goes after log_requests.
+# That way every response gets the CORS headers, even a 500.
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["http://localhost:5173"],
     allow_methods=["*"],
     allow_headers=["*"],
 )
-
-#  defining what the error and status codes look like
-@app.middleware("http")
-async def log_requests(request, call_next):
-    start = time.time()
-    response = await call_next(request)
-    duration_ms = (time.time() - start) * 1000
-    logger.info(f"{request.method} {request.url.path} -> {response.status_code} ({duration_ms:.1f}ms)")
-    return response
 
 # our global error handler, so anything without an HTTP exception will be caught by this
 @app.exception_handler(Exception)
