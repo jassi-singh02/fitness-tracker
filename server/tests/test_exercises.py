@@ -169,6 +169,44 @@ def test_patch_null_archived_at_unarchives(client):
     assert response.json()["archived_at"] is None
 
 
+# Changing load_type would change what every past weight means, so PATCH doesn't have it
+def test_patch_cannot_change_load_type(client):
+    created = create(client)
+    client.patch(f"/exercises/{created['id']}", json={"load_type": "bodyweight"})
+    assert client.get(f"/exercises/{created['id']}").json()["load_type"] == "external"
+
+
+def log_bench_set(client, exercise_id):
+    workout = client.post("/workouts", json={}).json()
+    response = client.post(f"/workouts/{workout['id']}/sets",
+                           json={"exercise_id": exercise_id, "weight": 165, "reps": 6})
+    assert response.status_code == 200, response.text
+
+
+def test_patch_measured_by_allowed_with_no_sets(client):
+    created = create(client)
+    response = client.patch(f"/exercises/{created['id']}", json={"measured_by": "time"})
+    assert response.status_code == 200
+    assert response.json()["measured_by"] == "time"
+
+
+def test_patch_measured_by_blocked_once_sets_exist(client):
+    created = create(client)
+    log_bench_set(client, created["id"])
+    response = client.patch(f"/exercises/{created['id']}", json={"measured_by": "time"})
+    assert response.status_code == 409
+    assert client.get(f"/exercises/{created['id']}").json()["measured_by"] == "reps"
+
+
+def test_patch_same_measured_by_is_fine_with_sets(client):
+    # A form may send every field back, so sending the value it already has isn't a change
+    created = create(client)
+    log_bench_set(client, created["id"])
+    response = client.patch(f"/exercises/{created['id']}", json={"measured_by": "reps", "name": "Flat Bench"})
+    assert response.status_code == 200
+    assert response.json()["name"] == "Flat Bench"
+
+
 def test_patch_missing_exercise_returns_404(client):
     response = client.patch("/exercises/999", json={"name": "Nope"})
     assert response.status_code == 404

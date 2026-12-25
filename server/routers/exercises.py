@@ -27,6 +27,11 @@ def get_secondaries(exercise_id: int | None, session: Session) -> list[MuscleGro
     
     return [MuscleGroup(g) for g in rows]
 
+# True once at least one set has been logged for this exercise
+def has_sets(exercise_id: int, session: Session) -> bool:
+    query = select(SetEntry.id).where(SetEntry.exercise_id == exercise_id)
+    return session.exec(query).first() is not None
+
 @router.post("", response_model=ExerciseResponse)
 def add_exercise(exercise: ExerciseCreate, session: Session = Depends(get_session)):
     newExercise = Exercise.model_validate(
@@ -77,6 +82,11 @@ def edit_exercise(exercise_id: int, exercise: ExerciseUpdate, session: Session =
     updates = exercise.model_dump(exclude_unset=True)
     new_groups = updates.pop("secondary_muscle_groups", None)
 
+    # Switching between reps and time would leave old sets that no longer match the exercise
+    new_measured_by = updates.get("measured_by", stored_exercise.measured_by)
+    if new_measured_by != stored_exercise.measured_by and has_sets(exercise_id, session):
+        raise HTTPException(status_code=409, detail="measured_by can't change once the exercise has sets")
+
     # Primary and secondary muscle group check
     final_primary = updates.get("muscle_group", stored_exercise.muscle_group)
     final_secondaries = new_groups if new_groups is not None else get_secondaries(exercise_id, session)
@@ -109,12 +119,8 @@ def delete_exercise(exercise_id: int, session: Session = Depends(get_session)):
     if deleted_exercise is None:
         raise HTTPException(status_code=404, detail = "invalid id: exercise not found")
 
-    # check if a set exists for this exercise
-    query = select(SetEntry).where(SetEntry.exercise_id == deleted_exercise.id)
-    first = session.exec(query).first()
-
-    # if they don't, go ahead with hard deleting the exercise
-    if first is None:
+    # if no sets exist for this exercise, go ahead with hard deleting it
+    if not has_sets(exercise_id, session):
         response = to_response(deleted_exercise, session)
 
         session.exec(

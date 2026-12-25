@@ -115,10 +115,10 @@ class ExerciseResponse(ExerciseBase):
     secondary_muscle_groups: list[MuscleGroup]
 
 # This is for the patch route, everything is optional for the client to edit
+# load_type is left out on purpose: changing it would change what past sets mean
 class ExerciseUpdate(SQLModel):
     name: str | None = None
     muscle_group: MuscleGroup | None = None
-    load_type: LoadType | None = None
     measured_by: MeasuredBy | None = None
     archived_at: date | None = None
     secondary_muscle_groups: list[MuscleGroup] | None = None
