@@ -156,9 +156,17 @@ class Workout(WorkoutBase, table=True):
 class WorkoutCreate(WorkoutBase):
     pass
 
+# how many of a workout's sets went to one main muscle group, like Chest or Back
+class MainGroupCount(SQLModel):
+    name: str
+    sets: int
+
 # the json response that we give to the client
+# muscle_groups and label are worked out from the sets, the table doesn't have them
 class WorkoutResponse(WorkoutBase):
     id: int
+    muscle_groups: list[MainGroupCount]
+    label: str | None
 
 # the request body for PATCH to edit workouts
 class WorkoutUpdate(SQLModel):
