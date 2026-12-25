@@ -102,11 +102,11 @@ Open `http://localhost:5173`.
 
 ## Deploy it on Railway
 
-One Railway service runs the whole app: the [Dockerfile](Dockerfile) builds the frontend, and the API serves it. `railway.json` has the rest of the settings.
+One Railway service runs the whole app: the [Dockerfile](Dockerfile) builds the frontend, and the API serves it.
 
 1. Create a Railway project with a PostgreSQL database and a service that uses this repo.
 2. Set three variables on the service: `DATABASE_URL` to `${{Postgres.DATABASE_URL}}`, and `APP_PASSWORD_HASH` and `JWT_SECRET` from `python make_password.py`, without the quotes around them. Use different values from your local ones.
-3. Generate a domain for the service.
+3. In the service's settings, set the healthcheck path to `/health`, so a version that can't start never replaces one that works. Then generate a domain.
 4. Open it on your phone. On an iPhone, tap Share, then Add to Home Screen. On Android, use Install app in Chrome's menu.
 
 A login lasts 30 days. To change that, set `LOGIN_DAYS`. To log out every device, change `JWT_SECRET`.
