@@ -249,7 +249,7 @@ Screens, scope kept tight:
 
 ---
 
-## Phase 7 — Ship it (the part recruiters see)
+## Phase 7 — Ship it (login, deploy, docs)
 
 ### 7a — Login (before anything goes online)
 
