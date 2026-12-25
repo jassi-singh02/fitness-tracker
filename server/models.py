@@ -1,8 +1,8 @@
 from datetime import date
 from enum import Enum
 from typing import Annotated
-from pydantic import StringConstraints, field_validator, model_validator
-from sqlalchemy import Index, text
+from pydantic import FiniteFloat, StringConstraints, field_validator, model_validator
+from sqlalchemy import CheckConstraint, Index, text
 from sqlmodel import SQLModel, Field
 
 # ---- Enums for the Exercise
@@ -167,14 +167,19 @@ class WorkoutUpdate(SQLModel):
 
 # --- Sets ----
 
+# FiniteFloat is a float that can't be NaN or infinity
 class SetEntryBase(SQLModel):
-    weight: float | None = None
+    weight: FiniteFloat | None = None
     reps: int | None = Field(default=None, gt=0)
-    duration_seconds: float | None = Field(default=None, gt=0)
+    duration_seconds: FiniteFloat | None = Field(default=None, gt=0)
     note: str | None = None
 
 class SetEntry(SetEntryBase, table=True):
     __tablename__ = "set_entry" # type: ignore
+    # Exactly one of the two is filled: one side is null and the other isn't
+    __table_args__ = (
+        CheckConstraint("(reps IS NULL) <> (duration_seconds IS NULL)", name="ck_set_entry_reps_or_duration"),
+    )
     id: int | None = Field(default=None, primary_key=True)
     exercise_id: int = Field(foreign_key="exercise.id", ondelete="RESTRICT")
     workout_id: int = Field(foreign_key="workout.id", ondelete="CASCADE")
@@ -188,9 +193,9 @@ class SetEntryResponse(SetEntryBase):
     workout_id: int
 
 class SetEntryUpdate(SQLModel):
-    weight: float | None = None
+    weight: FiniteFloat | None = None
     reps: int | None = Field(default=None, gt=0)
-    duration_seconds: float | None = Field(default=None, gt=0)
+    duration_seconds: FiniteFloat | None = Field(default=None, gt=0)
     note: str | None = None
 
 # --- WorkoutDetailResponse ---
