@@ -3,6 +3,7 @@ import { render } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { vi } from 'vitest'
 import App from '../App'
+import { setToken } from '../auth'
 import { createQueryClient } from '../queries'
 import type { Exercise, SetEntry, WorkoutDetail } from '../types'
 
@@ -17,7 +18,7 @@ class Reply {
 }
 export const reply = (status: number, body: unknown) => new Reply(status, body)
 
-type Call = { route: string; body: unknown }
+type Call = { route: string; body: unknown; token: string | null }
 
 // Replaces fetch with a list of routes, like { "GET /exercises": [] }.
 // A route can also be a function of the request body. Returns every call that was made.
@@ -26,7 +27,8 @@ export function fakeApi(routes: Record<string, unknown>): Call[] {
   vi.stubGlobal('fetch', async (url: string, options: RequestInit) => {
     const route = `${options.method} ${new URL(url).pathname}`
     const body = options.body ? JSON.parse(options.body as string) : undefined
-    calls.push({ route, body })
+    const token = new Headers(options.headers).get('Authorization')
+    calls.push({ route, body, token })
 
     const handler = route in routes ? routes[route] : reply(500, { detail: `The test has no fake for ${route}` })
     const result = typeof handler === 'function' ? handler(body) : handler
@@ -36,8 +38,9 @@ export function fakeApi(routes: Record<string, unknown>): Call[] {
   return calls
 }
 
-// Opens the real app at a path, with an empty cache
-export function openApp(path: string) {
+// Opens the real app at a path, with an empty cache. Logged in, unless token is null.
+export function openApp(path: string, token: string | null = 'test-token') {
+  setToken(token)
   window.location.hash = path
   render(
     <QueryClientProvider client={createQueryClient()}>

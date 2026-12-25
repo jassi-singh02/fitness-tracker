@@ -10,6 +10,7 @@
 // re-fetches right away, and the rest re-fetches when it's next opened.
 import { QueryClient, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import * as api from "./api";
+import { setToken } from "./auth";
 import type { NewSet, SetValues } from "./types";
 
 export function createQueryClient() {
@@ -25,6 +26,10 @@ export function createQueryClient() {
         },
     });
 }
+
+// --- Login ---
+
+export const useLogin = () => useMutation({ mutationFn: api.login, onSuccess: ({ token }) => setToken(token) });
 
 // --- Reading ---
 

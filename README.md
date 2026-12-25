@@ -28,8 +28,9 @@ I built the rest with [Claude Code](https://claude.com/claude-code), following t
 - Log sets with quick entry (3 × 8 @ 235) or a "same again" button, and fix mistakes by tapping a set
 - Create exercises, with a warning if a similar one exists
 - See each exercise's progress as a chart
+- Behind a password, and installs on a phone's home screen like an app. It opens without a signal, but needs one to load or save workouts.
 
-**Next:** a login, and putting it online. The full plan is in [ROADMAP.md](ROADMAP.md).
+**Next:** putting it online. The full plan is in [ROADMAP.md](ROADMAP.md).
 
 ## Built with
 
@@ -69,6 +70,12 @@ Create `server/.env` with your own Postgres username and password:
 DATABASE_URL=postgresql+psycopg://USER:PASSWORD@localhost:5432/fitness
 ```
 
+Choose a password for the app, and add the two lines this prints to `server/.env`. The API won't start without them.
+
+```bash
+python make_password.py
+```
+
 Then start it. The tables are created the first time it runs.
 
 ```bash
@@ -92,6 +99,17 @@ npm run dev
 ```
 
 Open `http://localhost:5173`.
+
+## Deploy it on Railway
+
+One Railway service runs the whole app: the [Dockerfile](Dockerfile) builds the frontend, and the API serves it. `railway.json` has the rest of the settings.
+
+1. Create a Railway project with a PostgreSQL database and a service that uses this repo.
+2. Set three variables on the service: `DATABASE_URL` to `${{Postgres.DATABASE_URL}}`, and `APP_PASSWORD_HASH` and `JWT_SECRET` from `python make_password.py`, without the quotes around them. Use different values from your local ones.
+3. Generate a domain for the service.
+4. Open it on your phone. On an iPhone, tap Share, then Add to Home Screen. On Android, use Install app in Chrome's menu.
+
+A login lasts 30 days. To change that, set `LOGIN_DAYS`. To log out every device, change `JWT_SECRET`.
 
 ## Run the tests
 

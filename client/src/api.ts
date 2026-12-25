@@ -1,5 +1,8 @@
 import type { Exercise, NewExercise, NewSet, Progress, SetEntry, SetValues, Workout, WorkoutDetail } from "./types";
-const BASE_URL = import.meta.env.VITE_API_URL
+import { getToken, setToken } from "./auth";
+
+// Empty in the live version, where the API is at the same address as the app
+const BASE_URL = import.meta.env.VITE_API_URL ?? "";
 
 // An error the server answered with, like a 404 or 422. Anything else means we never got an answer.
 export class ApiError extends Error {
@@ -12,17 +15,25 @@ export class ApiError extends Error {
 
 // Every call goes through here, so errors are handled in one place
 async function request<T>(path: string, method = "GET", body?: unknown): Promise<T> {
+    const token = getToken();
+    const headers: Record<string, string> = {};
+    if (body !== undefined) headers["Content-Type"] = "application/json";
+    if (token !== null) headers["Authorization"] = `Bearer ${token}`;
+
     let res: Response;
     try {
         res = await fetch(`${BASE_URL}${path}`, {
             method,
-            headers: body === undefined ? undefined : { "Content-Type": "application/json" },
+            headers,
             body: body === undefined ? undefined : JSON.stringify(body),
         });
     } catch {
         // fetch only throws when it can't connect at all
-        throw new Error("Can't reach the server. Is the API running?");
+        throw new Error("Can't reach the server. Check your connection and try again.");
     }
+    // The login ran out, so go back to the login screen.
+    // Unless a newer login has replaced it while this was on its way.
+    if (res.status === 401 && token !== null && token === getToken()) setToken(null);
     if (!res.ok) {
         throw new ApiError(res.status, await readError(res));
     }
@@ -37,6 +48,10 @@ async function readError(res: Response): Promise<string> {
     }
     return body?.detail ?? `Something went wrong (status ${res.status})`;
 }
+
+// --- Login ---
+
+export const login = (password: string) => request<{ token: string }>("/login", "POST", { password });
 
 // --- Exercises ---
 

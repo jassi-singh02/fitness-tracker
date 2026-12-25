@@ -12,4 +12,5 @@ globalThis.ResizeObserver = class {
 afterEach(() => {
   cleanup()
   vi.unstubAllGlobals()
+  localStorage.clear()
 })

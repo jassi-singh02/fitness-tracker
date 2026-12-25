@@ -52,7 +52,7 @@ body {
 main {
   max-width: 560px;
   margin: 0 auto;
-  padding: 20px 16px calc(var(--tap) + 48px + env(safe-area-inset-bottom));
+  padding: calc(20px + env(safe-area-inset-top)) 16px calc(var(--tap) + 48px + env(safe-area-inset-bottom));
   display: flex;
   flex-direction: column;
   gap: 16px;

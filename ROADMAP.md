@@ -6,7 +6,7 @@ Updated Dec 25, 2026. This replaces the older planning docs in `plans/`.
 - `[ ]` is still to do.
 - If this doc and the code disagree, ask before changing either one.
 
-**Where things stand:** Phase 5 (backend) and Phase 6 (frontend) are done and work together locally. Phase 7 (login, deploy) hasn't started.
+**Where things stand:** Phase 5 (backend) and Phase 6 (frontend) are done and work together locally. In Phase 7, the login (7a) is built and the app is ready to deploy on Railway (7b), but it isn't online yet.
 
 ---
 
@@ -265,17 +265,18 @@ The API can also do these, but no screen does them yet: edit, archive or unarchi
 
 Without this, anyone with the link could read, change or delete my data. The app has one user, me: one password, no sign-up and no users table.
 
-- [ ] Two new required settings, `APP_PASSWORD_HASH` and `JWT_SECRET`, in `config.py` and `.env.example`. The API should refuse to start without them. The real values go only in `.env` and the host's dashboard, never in git. I choose the password and create the hash myself.
-- [ ] `POST /login` checks the password against the bcrypt hash and returns a signed token (JWT) that expires. A wrong password gets a 401.
-- [ ] A `get_current_user` dependency, the same `Depends` pattern as `get_session`, on every exercise, workout and set route. No token, or a bad or expired one, gets a 401.
-- [ ] A login screen. The frontend saves the token, sends it as `Authorization: Bearer ...`, and goes back to the login screen on a 401.
-- [ ] Tests: every data route refuses requests without a token, a wrong password fails, and a valid token works. The existing tests need `get_current_user` overridden in `conftest.py`.
+- [x] Two new required settings, `APP_PASSWORD_HASH` and `JWT_SECRET`, in `config.py` and `.env.example`. The API should refuse to start without them. The real values go only in `.env` and the host's dashboard, never in git. I choose the password and create the hash myself.
+- [x] `POST /login` checks the password against the bcrypt hash and returns a signed token (JWT) that expires. A wrong password gets a 401.
+- [x] A `get_current_user` dependency, the same `Depends` pattern as `get_session`, on every exercise, workout and set route. No token, or a bad or expired one, gets a 401.
+- [x] A login screen. The frontend saves the token, sends it as `Authorization: Bearer ...`, and goes back to the login screen on a 401.
+- [x] Tests: every data route refuses requests without a token, a wrong password fails, and a valid token works. The existing tests need `get_current_user` overridden in `conftest.py`.
 
 ### 7b — Deploy
 
-- [ ] `requirements.txt` up to date
-- [ ] Deploy the API plus a managed Postgres (Render handles both); set `DATABASE_URL` and the login settings in their dashboard, never in git
-- [ ] Deploy the frontend as a static site and add its URL to the CORS allowed origins, which are hard-coded to `http://localhost:5173` in `main.py` today
+- [x] `requirements.txt` up to date
+- [x] One service for everything: the `Dockerfile` builds the frontend and the API serves it, so there's one address and no CORS online
+- [x] Installable on a phone (PWA): manifest, icons, and a service worker that lets the app open without a signal. Loading and saving workouts still needs a connection.
+- [ ] Deploy it on Railway with a managed Postgres; set `DATABASE_URL` and the login settings in their dashboard, never in git
 - [ ] Log real workouts on the live version for a week
 
 ### 7c — README
@@ -289,7 +290,7 @@ Without this, anyone with the link could read, change or delete my data. The app
 
 Ask me about these when you reach them.
 
-- **How long a login lasts (7a).** Long enough not to get logged out mid-workout; 30 days would do it.
+- **How long a login lasts (7a).** Set to 30 days for now, the suggestion that was here. `LOGIN_DAYS` changes it.
 
 ## Later (adding these doesn't touch existing data)
 
@@ -301,4 +302,4 @@ Ask me about these when you reach them.
 
 Finish Phase 5, then build React (Phase 6) before deploying (Phase 7). Deploying the API first would de-risk deployment early, but building against the local API keeps every moving part on my own machine.
 
-Next step: Phase 7, starting with the login (7a).
+Next step: deploy it (7b).
