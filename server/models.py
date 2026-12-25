@@ -210,3 +210,23 @@ class SetEntryUpdate(SQLModel):
 
 class WorkoutDetailResponse(WorkoutResponse):
     sets: list[SetEntryResponse]
+
+# --- Progress ---
+
+# which number the progress line shows, see "Progress, by exercise type" in the roadmap
+class ProgressMetric(str, Enum):
+    estimated_1rm = "estimated_1rm"   # lb
+    added_weight = "added_weight"     # lb on top of bodyweight, negative means assisted
+    longest_hold = "longest_hold"     # seconds
+
+# the best set of one workout
+class ProgressPoint(SQLModel):
+    workout_id: int
+    performed_on: date
+    value: float
+    high_reps: bool   # the 1RM came from more than 10 reps, so it's a rough estimate
+
+class ProgressResponse(SQLModel):
+    exercise_id: int
+    metric: ProgressMetric
+    points: list[ProgressPoint]

@@ -4,7 +4,8 @@ from datetime import date
 from sqlmodel import SQLModel, Field, Session, select, col
 from sqlalchemy import delete, func
 from db import get_session
-from models import MuscleGroup, LoadType, MeasuredBy, Exercise, ExerciseBase, ExerciseSecondaryMuscle, ExerciseCreate, ExerciseResponse, ExerciseUpdate, SetEntry
+from models import MuscleGroup, LoadType, MeasuredBy, Exercise, ExerciseBase, ExerciseSecondaryMuscle, ExerciseCreate, ExerciseResponse, ExerciseUpdate, ProgressResponse, SetEntry, Workout
+from progress import best_per_workout, pick_metric
 
 router = APIRouter(prefix="/exercises")
 
@@ -159,12 +160,20 @@ def delete_exercise(exercise_id: int, session: Session = Depends(get_session)):
     session.refresh(deleted_exercise)
     return to_response(deleted_exercise, session)
 
+# one point per workout, oldest first, ready to draw as a line
+@router.get("/{exercise_id}/progress", response_model=ProgressResponse)
+def get_progress(exercise_id: int, session: Session = Depends(get_session)):
+    exercise = session.get(Exercise, exercise_id)
+    if exercise is None:
+        raise HTTPException(status_code=404, detail="Invalid ID: Exercise not found")
 
-
-    
-
-
-
-    
-
-    
+    # each row is a set together with the workout it belongs to, because the date lives on the workout
+    query = (
+        select(SetEntry, Workout)
+        .join(Workout, col(SetEntry.workout_id) == col(Workout.id))
+        .where(SetEntry.exercise_id == exercise_id)
+        .order_by(col(Workout.performed_on), col(Workout.id), col(SetEntry.id))
+    )
+    metric = pick_metric(exercise)
+    points = best_per_workout(metric, session.exec(query))
+    return ProgressResponse(exercise_id=exercise_id, metric=metric, points=points)
