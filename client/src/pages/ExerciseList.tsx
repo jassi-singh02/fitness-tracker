@@ -1,41 +1,39 @@
-import { useEffect, useState } from 'react'
-import type { Exercise } from "../types"
-import { getExercises } from '../api'
+import { useState } from 'react'
+import { ExerciseForm } from '../components/ExerciseForm'
+import { useExercises } from '../queries'
 
 export function ExerciseList() {
-  const [exercises, setExercises] = useState<Exercise[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-
-  useEffect(() => {
-    async function load() {
-      try {
-        const exercisesRes = await getExercises()
-        // Without "await" I get a Promise, not the list
-        setExercises(exercisesRes)
-      } catch (err) {
-       // instanceof Error checks if it is an error object
-       // ternary operator if error, then give the message, if not give "smth went wrong"
-        setError(err instanceof Error ? err.message : "Something went wrong")
-      } finally {
-        // we set to false because loading is done after we get the exercise list res or the error
-        setLoading(false)
-      }
-    }
-    // we use the function now, load
-    load();
-  }, []);
-
-  if (loading) return <p>Loading...</p>;
-  
-  if (error) return <p>{error}</p>
-  
-  if (exercises.length === 0) return <p>No exercises yet</p>
+  const exercises = useExercises()
+  const [creating, setCreating] = useState(false)
 
   return (
-    <ul>
-      {/* one <li> per exercise, showing its name */
-      exercises.map((exercise) => <li key={exercise.id}>{exercise.name}</li>)}
+    <>
+      <h1>Exercises</h1>
+      {creating
+        ? <ExerciseForm onCreated={() => setCreating(false)} onCancel={() => setCreating(false)} />
+        : <button className="primary" onClick={() => setCreating(true)}>New exercise</button>}
+      <List query={exercises} />
+    </>
+  )
+}
+
+function List({ query }: { query: ReturnType<typeof useExercises> }) {
+  if (query.isPending) return <p>Loading...</p>
+
+  if (query.isError) return <p className="error" role="alert">{query.error.message}</p>
+
+  // Archived exercises keep their history, but they don't belong in this list
+  const active = query.data.filter((exercise) => exercise.archived_at === null)
+  if (active.length === 0) return <p>No exercises yet</p>
+
+  return (
+    <ul className="list">
+      {active.map((exercise) => (
+        <li key={exercise.id} className="list-row">
+          <strong>{exercise.name}</strong>
+          <span className="soft small">{[exercise.muscle_group, ...exercise.secondary_muscle_groups].join(', ')}</span>
+        </li>
+      ))}
     </ul>
-  );
+  )
 }
