@@ -337,3 +337,73 @@ summary {
   background: var(--warn-bg);
   border-radius: 10px;
 }
+
+/* --- Logging sets --- */
+
+.block {
+  display: block;
+  font-weight: 400;
+}
+
+.stepper {
+  display: grid;
+  grid-template-columns: 64px 1fr 64px;
+  align-items: center;
+  text-align: center;
+}
+
+.stepper button {
+  font-size: 24px;
+  line-height: 1;
+}
+
+.stepper output {
+  font-size: 20px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+section {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.set-row {
+  width: 100%;
+  min-height: 52px;
+  display: grid;
+  grid-template-columns: 24px 1fr;
+  align-items: baseline;
+  align-content: center;
+  text-align: left;
+  border: 0;
+  border-radius: 0;
+}
+
+.set-row:focus-visible {
+  outline-offset: -3px;
+}
+
+.set-number {
+  font-weight: 400;
+  color: var(--text-soft);
+}
+
+.set-value {
+  font-size: 19px;
+  font-variant-numeric: tabular-nums;
+}
+
+.set-note {
+  grid-column: 2;
+  font-weight: 400;
+  overflow-wrap: anywhere;
+}
+
+.edit-set {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 8px 16px 16px;
+}
