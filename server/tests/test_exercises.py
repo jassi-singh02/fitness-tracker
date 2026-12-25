@@ -1,3 +1,4 @@
+import pytest
 from sqlmodel import select
 from routers.exercises import ExerciseSecondaryMuscle
 
@@ -149,6 +150,23 @@ def test_patch_duplicate_secondaries_returns_400(client):
     created = create(client)
     response = client.patch(f"/exercises/{created['id']}", json={"secondary_muscle_groups": ["Biceps", "Biceps"]})
     assert response.status_code == 400
+
+
+# These columns can't be empty, so null has to be refused before it reaches the database
+@pytest.mark.parametrize("field", ["name", "muscle_group", "measured_by"])
+def test_patch_null_for_required_field_returns_422(client, field):
+    created = create(client)
+    response = client.patch(f"/exercises/{created['id']}", json={field: None})
+    assert response.status_code == 422
+    assert response.json()["errors"][0]["field"] == field
+    assert client.get(f"/exercises/{created['id']}").json() == created
+
+
+def test_patch_null_archived_at_unarchives(client):
+    created = create(client, archived_at="2026-11-09")
+    response = client.patch(f"/exercises/{created['id']}", json={"archived_at": None})
+    assert response.status_code == 200
+    assert response.json()["archived_at"] is None
 
 
 def test_patch_missing_exercise_returns_404(client):

@@ -1,6 +1,6 @@
 from datetime import date
 from enum import Enum
-from pydantic import model_validator
+from pydantic import field_validator, model_validator
 from sqlmodel import SQLModel, Field
 
 # ---- Enums for the Exercise
@@ -122,6 +122,15 @@ class ExerciseUpdate(SQLModel):
     measured_by: MeasuredBy | None = None
     archived_at: date | None = None
     secondary_muscle_groups: list[MuscleGroup] | None = None
+
+    # Leaving a field out means "don't change it", but these can't be set to null.
+    # This only runs on fields the client actually sent, so the None defaults are fine.
+    @field_validator("name", "muscle_group", "measured_by")
+    @classmethod
+    def check_not_null(cls, value):
+        if value is None:
+            raise ValueError("This field can't be null")
+        return value
 
 
 # --- Workouts ----
