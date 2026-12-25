@@ -1,12 +1,60 @@
-import type { Exercise } from "./types";
+import type { Exercise, NewExercise, NewSet, Progress, SetEntry, SetValues, Workout, WorkoutDetail } from "./types";
 const BASE_URL = import.meta.env.VITE_API_URL
 
-export async function getExercises(): Promise<Exercise[]> {
-    // will throw an error if the server is down "failed to fetch"
-    const res = await fetch(`${BASE_URL}/exercises`);
-    if (res.ok == false) {
-        // will throw errorr if there is a server error
-        throw new Error(`Failed to load exercises (status ${res.status})`)
+// An error the server answered with, like a 404 or 422. Anything else means we never got an answer.
+export class ApiError extends Error {
+    status: number;
+    constructor(status: number, message: string) {
+        super(message);
+        this.status = status;
+    }
+}
+
+// Every call goes through here, so errors are handled in one place
+async function request<T>(path: string, method = "GET", body?: unknown): Promise<T> {
+    let res: Response;
+    try {
+        res = await fetch(`${BASE_URL}${path}`, {
+            method,
+            headers: body === undefined ? undefined : { "Content-Type": "application/json" },
+            body: body === undefined ? undefined : JSON.stringify(body),
+        });
+    } catch {
+        // fetch only throws when it can't connect at all
+        throw new Error("Can't reach the server. Is the API running?");
+    }
+    if (!res.ok) {
+        throw new ApiError(res.status, await readError(res));
     }
     return await res.json();
 }
+
+// The API sends { detail } and, for invalid input, a list of which fields were wrong
+async function readError(res: Response): Promise<string> {
+    const body = await res.json().catch(() => null);
+    if (Array.isArray(body?.errors)) {
+        return body.errors.map((e: { field: string; message: string }) => `${e.field}: ${e.message}`).join(". ");
+    }
+    return body?.detail ?? `Something went wrong (status ${res.status})`;
+}
+
+// --- Exercises ---
+
+// Includes archived ones, because old workouts still need their names.
+// Screens that shouldn't show them filter on archived_at.
+export const getExercises = () => request<Exercise[]>("/exercises?include_archived=true");
+export const createExercise = (exercise: NewExercise) => request<Exercise>("/exercises", "POST", exercise);
+export const getProgress = (exerciseId: number) => request<Progress>(`/exercises/${exerciseId}/progress`);
+
+// --- Workouts ---
+
+export const getWorkouts = () => request<Workout[]>("/workouts");
+export const getWorkout = (id: number) => request<WorkoutDetail>(`/workouts/${id}`);
+export const createWorkout = (performed_on: string) => request<Workout>("/workouts", "POST", { performed_on });
+export const deleteWorkout = (id: number) => request<Workout>(`/workouts/${id}`, "DELETE");
+
+// --- Sets ---
+
+export const logSets = (workoutId: number, sets: NewSet[]) => request<SetEntry[]>(`/workouts/${workoutId}/sets`, "POST", sets);
+export const updateSet = (id: number, values: SetValues) => request<SetEntry>(`/sets/${id}`, "PATCH", values);
+export const deleteSet = (id: number) => request<SetEntry>(`/sets/${id}`, "DELETE");

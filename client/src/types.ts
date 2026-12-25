@@ -2,10 +2,56 @@ export type Exercise = {
     id: number;
     name: string;
     muscle_group: MuscleGroup;
-    secondary_muscle_groups: string[];
+    secondary_muscle_groups: MuscleGroup[];
     load_type: "external" | "bodyweight";
     measured_by: "reps" | "time";
     archived_at: string | null;
+}
+
+// What the client sends to create an exercise
+export type NewExercise = Pick<Exercise, "name" | "muscle_group" | "secondary_muscle_groups" | "load_type" | "measured_by">
+
+// One set. weight is in lb: negative means assisted, 0 means bodyweight only.
+// Exactly one of reps / duration_seconds is filled.
+export type SetEntry = {
+    id: number;
+    workout_id: number;
+    exercise_id: number;
+    weight: number | null;
+    reps: number | null;
+    duration_seconds: number | null;
+    note: string | null;
+}
+
+// The part of a set you can type in or edit
+export type SetValues = Pick<SetEntry, "weight" | "reps" | "duration_seconds" | "note">
+
+export type NewSet = SetValues & { exercise_id: number }
+
+export type Workout = {
+    id: number;
+    performed_on: string;                           // "2026-12-25"
+    notes: string | null;
+    muscle_groups: { name: string; sets: number }[]; // most sets first
+    label: string | null;                           // "Chest & Triceps", null means nothing to name yet
+}
+
+export type WorkoutDetail = Workout & { sets: SetEntry[] }
+
+export type ProgressMetric = "estimated_1rm" | "added_weight" | "longest_hold"
+
+// The best set of one workout
+export type ProgressPoint = {
+    workout_id: number;
+    performed_on: string;
+    value: number;
+    high_reps: boolean;                             // came from more than 10 reps, so it's a rough estimate
+}
+
+export type Progress = {
+    exercise_id: number;
+    metric: ProgressMetric;
+    points: ProgressPoint[];                        // oldest first
 }
 
 export const MuscleGroup = {
