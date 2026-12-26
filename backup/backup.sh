@@ -14,6 +14,7 @@ export RCLONE_CONFIG_BUCKET_ENDPOINT="$BUCKET_ENDPOINT"
 export RCLONE_CONFIG_BUCKET_REGION="$BUCKET_REGION"
 export RCLONE_CONFIG_BUCKET_ACCESS_KEY_ID="$BUCKET_ACCESS_KEY_ID"
 export RCLONE_CONFIG_BUCKET_SECRET_ACCESS_KEY="$BUCKET_SECRET_ACCESS_KEY"
+export RCLONE_CONFIG_BUCKET_FORCE_PATH_STYLE=false # Railway puts the bucket name at the front of the address
 export RCLONE_S3_NO_CHECK_BUCKET=true # the bucket already exists, so don't try to create it
 folder="bucket:$BUCKET_NAME/daily"
 
