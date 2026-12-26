@@ -241,6 +241,19 @@ select {
   border-radius: 10px;
 }
 
+/* iPhones give date fields their own look and minimum width, which pushes them out of the card */
+input[type='date'] {
+  -webkit-appearance: none;
+  appearance: none;
+  min-width: 0;
+  max-width: 100%;
+}
+
+/* iPhones also center the date, unlike every other field */
+input[type='date']::-webkit-date-and-time-value {
+  text-align: left;
+}
+
 /* Straight on the page instead of in a card, so it needs the card color to stand out */
 main > .field > select {
   background: var(--surface);
