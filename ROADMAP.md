@@ -1,16 +1,115 @@
-# Fitness Tracker Roadmap: Phases 5–7
+# Fitness Tracker Roadmap
 
-Updated Dec 25, 2026. This replaces the older planning docs in `plans/`.
+Updated Dec 25, 2026.
+
+## What this is for
+
+An app I use every time I train. It has three jobs:
+
+1. **Track:** log a set in a few seconds, one-handed, between sets.
+2. **Look back:** see what I did on any day, and everything I've done on any exercise.
+3. **See progress:** charts that show whether I'm getting stronger over time.
+
+If a feature doesn't make one of those three better, it goes in Later.
+
+## How to read this
 
 - `[x]` is built and working. Don't rebuild or rename it.
 - `[ ]` is still to do.
 - If this doc and the code disagree, ask before changing either one.
 
-**Where things stand:** Phase 5 (backend) and Phase 6 (frontend) are done and work together locally. In Phase 7, the login (7a) is built and the app is ready to deploy on Railway (7b), but it isn't online yet.
+**Where things stand:** the backend (Python, FastAPI, Postgres) and the frontend (React) are built, and the app is live on Railway behind a login. Tracking works. Looking back and charts are basic: there's no screen for an exercise's full history, and each exercise has one chart.
+
+**Next step:** restore a database backup once to prove it works (Phase 7), then log real workouts for a week.
+
+| Phase | What it gives me |
+| --- | --- |
+| 7. Finish shipping | Real workouts are safe to log, and my old ones are in the app |
+| 8. Faster logging | Last time's numbers in front of me at the gym |
+| 9. History | Every set I've done, easy to find |
+| 10. Better charts | Clear progress for every kind of exercise |
+
+Phases 8–10 need no new tables or columns, so they can't put logged workouts at risk.
 
 ---
 
-## Data model
+## Phase 7: Finish shipping
+
+- [x] Login: one password, no sign-up, a token that lasts 30 days
+- [x] Installable on a phone (PWA). It opens without a signal, but loading and saving need one.
+- [x] Deploy on Railway with a managed Postgres
+- [x] Back up the live database every day (the `daily-backup` job on Railway)
+- [ ] Restore one backup once, to prove it works
+- [x] **Import my old notes-app history**, so the charts and history start with my past workouts. A one-time Python script that follows [How the notes map to rows](#how-the-notes-map-to-rows):
+  - [x] Match each name in the notes to one exercise, so "bench" and "bench press" don't become two. I check the list before anything is saved.
+  - [x] List every line it can't read instead of guessing or skipping it
+  - [x] Try it on my local database first, and compare a few days with the notes
+  - [x] Back up the live database, then run it there once. Running it twice must not add the workouts twice.
+- [ ] Log real workouts on the live version for a week, and write down everything that's slow or annoying. Use that list to reorder Phase 8.
+- [ ] README: data model diagram, the 1RM decision, live link, `/docs` screenshot, progress chart screenshot
+
+## Phase 8: Faster logging
+
+- [ ] **Show last time.** Picking an exercise shows its sets from the previous workout, like "Dec 18: 165 × 6, 165 × 6". Today the form goes blank.
+- [ ] **Start from last time.** Fill in that weight and those reps, ready to adjust.
+- [ ] **Continue today's workout.** If today already has one, offer to open it. Today, Start workout always makes a new one.
+- [ ] **Find exercises faster.** Recently used first, plus search, instead of one long A–Z dropdown.
+- [ ] **Fix an exercise.** A screen to rename it, change its muscles, and archive or unarchive it. The API already does this.
+- [ ] **Fix a workout.** Edit its date and notes. The API already does this too.
+
+Backend: `GET /exercises/{id}/sets` returns every set but not its date. Add `performed_on` to each one. Phase 9 needs it as well.
+
+## Phase 9: History
+
+- [ ] **Exercise page.** Tapping an exercise shows its chart, then every set I've done, grouped by day, with notes. Today it lists only the best result per workout.
+- [ ] **Find a workout.** Group the workout list by month, and filter it by main muscle group.
+- [ ] **What haven't I trained lately?** Each main muscle group with the days since I last trained it. This was one of the reasons for building the app.
+
+Backend: the muscle group screen can be worked out from `GET /workouts`, which already sends dates and `muscle_groups`.
+
+## Phase 10: Better charts
+
+- [ ] **Bodyweight reps.** Going from 5 to 12 pull-ups at the same weight is a flat line today, because only added weight is charted. Add a chart of best reps.
+- [ ] **Time range.** 3 months, 1 year or all.
+- [ ] **Personal records.** Mark them on the chart, and say so when a set I just logged is one.
+- [ ] **More than one view for weighted lifts.** Estimated 1RM stays the default. Add heaviest weight and total volume (weight × reps, added up per workout).
+- [ ] **Weekly sets per muscle group.** Shows whether my training is balanced and consistent.
+
+Design questions, to answer before building:
+
+- **Bodyweight reps:** a set of 8 with 25 lb added and a set of 12 with none aren't comparable. Chart reps at one chosen weight, or only unweighted sets?
+- **Records:** does a rough estimate (more than 10 reps) count as a 1RM record?
+- **Weekly sets:** do secondary muscles count? The workout label ignores them.
+
+---
+
+## Later
+
+Not needed for the three jobs above, or waiting on a reason to build them.
+
+- **Logging without a signal.** Save sets on the phone and send them when it reconnects. Move this up if the week of real use shows the gym's signal is a problem.
+- **Export everything to CSV**
+- **Workout templates**, like a saved push day
+- **Rest timer**
+- **Cardio distance:** a new optional column, and `measured_by = distance`
+- **Weigh-ins:** an optional `bodyweight` on `Workout`, which would allow a true e1RM for bodyweight moves
+
+**Before the first change to a table:** set up migrations with Alembic. `create_all` only creates missing tables; it never updates existing ones, and dropping a table is no longer an option once it holds real workouts.
+
+---
+
+## Already built
+
+- [x] **Phase 5, backend:** exercises, workouts and sets; several sets saved at once, all or nothing; workout labels; progress per exercise; the integrity rules below; tests
+- [x] **Phase 6, frontend:** exercise list, workout logger and progress chart, with tests
+
+A database created before Phase 5 needs `server/sql/phase5.sql` run once. My local one is done, and the live one was created after Phase 5, so it doesn't need it.
+
+The full Phase 5–7 checklists are in this file's git history.
+
+---
+
+## Reference: data model and rules
 
 The app has four tables. Real workout notes are organized by gym day: a `Workout` holds many `SetEntry` rows, and each set points at one `Exercise`. `ExerciseSecondaryMuscle` records each exercise's secondary muscles.
 
@@ -177,129 +276,4 @@ Each has a matching `...Response` with `id` added. `WorkoutResponse` also carrie
 8. **Where the 1RM math happens** — in Python (`server/progress.py`), after fetching the sets.
 9. **Changing `measured_by`** — blocked once the exercise has sets, because old sets would stop matching.
 10. **Frontend state** — server data lives in TanStack Query's cache. Changing a set re-fetches the workout on screen (its sets and label come together) and marks the workout list and progress as out of date. The keys are listed at the top of `client/src/queries.ts`.
-
----
-
-## Phase 5 — Real data model (backend)
-
-### 5a — Exercise model
-
-- [x] Rename `group` → `muscle_group` in the models and routes
-- [x] Add `load_type`, `measured_by` and `archived_at`
-- [x] Switch `muscle_group` to a fixed list
-
-### 5b — Tables
-
-- [x] `Workout`
-- [x] `ExerciseSecondaryMuscle`, sent and returned as a list
-- [x] `SetEntry`, with foreign keys to `workout.id` (cascade) and `exercise.id` (restrict)
-
-### 5c — Routes
-
-- [x] `POST`, `GET`, `PATCH` and `DELETE` for `/exercises`, with muscle group and archived filters on the list
-- [x] `DELETE /exercises/{id}` — archives when the exercise has history, deletes when it doesn't
-- [x] `POST`, `GET`, `PATCH` and `DELETE` for `/workouts`, with `start` and `end` date filters on the list
-- [x] `GET /workouts/{id}` — the day with all its sets
-- [x] `GET`, `PATCH` and `DELETE` for `/sets/{id}`
-- [x] `GET /exercises/{id}/sets` — one lift's history across all days, newest first
-- [x] `POST /workouts/{id}/sets` takes a **list** of sets, saved in one transaction (all or nothing), and returns them as a list. Status codes: 404 for a missing workout, 422 for a missing or archived exercise. If any set is invalid, none are saved. The frontend's 3 × 8 @ 235 quick entry and "+ same again" button both just build this list.
-- [x] Add the computed `muscle_groups` and `label` to workout responses (see Workout label)
-
-### 5d — `GET /exercises/{id}/progress`
-
-- [x] Estimated 1RM per workout, using Epley: `e1RM = weight * (1 + reps / 30)`
-- [x] A session = one `Workout`: compute e1RM for each set, keep the best per workout
-- [x] Metric depends on exercise type (see Progress, by exercise type)
-
-### 5e — Close the gaps in the rules
-
-- [x] Unique exercise names, ignoring case: a unique index on `lower(name)`, and a 409 on create and rename
-- [x] Take `load_type` out of `ExerciseUpdate`. Changing it would change what past sets mean.
-- [x] Postgres `CHECK`: exactly one of `reps` / `duration_seconds`
-- [x] `PATCH /exercises/{id}` with `null` for a required field such as `name` returns a 422
-- [x] 500 errors carry the CORS headers, so the frontend can read them
-
-`create_all` only creates missing tables. It won't add the index or the `CHECK` to tables that already exist, so an older database needs `server/sql/phase5.sql` run once. My local one is already done.
-
-### 5f — Tests
-
-- [x] Exercises and workout edits
-- [x] Sets: the validation rules, 404s, and all-or-nothing saving
-- [x] Workout labels: the 25% rule, the roll-up into main groups, and a workout with no sets
-- [x] Progress: the 1RM math and all three metrics
-- [x] Everything added in 5e
-
----
-
-## Phase 6 — React frontend (local)
-
-A small React app against the local API, with three screens. It gets used on a phone at the gym, so design for one hand: big tap targets, few steps.
-
-- [x] Scaffold with **Vite** in `client/`
-- [x] Add **CORS** middleware to FastAPI
-- [x] Put the API base URL in a Vite env variable (`VITE_API_URL`)
-- [x] Remove the unused `useState` line in `App.tsx` that made `npm run build` fail
-- [x] Tests with Vitest and Testing Library (`npm test`)
-
-Screens, scope kept tight:
-
-1. **Exercise list**
-   - [x] See all exercises, with loading, error and empty states
-   - [x] Create a new one
-2. **Workout logger**
-   - [x] Start a workout with a date, add sets as you go
-   - [x] 3 × 8 @ weight quick entry and a "+ same again" button
-   - [x] + Added / − Assist toggle for bodyweight exercises
-   - [x] The label fills in live
-   - [x] Tap a set to fix or delete it, and delete a whole workout
-3. **Progress chart**
-   - [x] The exercise's progress metric over time
-
-The API can also do these, but no screen does them yet: edit, archive or unarchive an exercise, and edit a workout's date or notes.
-
----
-
-## Phase 7 — Ship it (login, deploy, docs)
-
-### 7a — Login (before anything goes online)
-
-Without this, anyone with the link could read, change or delete my data. The app has one user, me: one password, no sign-up and no users table.
-
-- [x] Two new required settings, `APP_PASSWORD_HASH` and `JWT_SECRET`, in `config.py` and `.env.example`. The API should refuse to start without them. The real values go only in `.env` and the host's dashboard, never in git. I choose the password and create the hash myself.
-- [x] `POST /login` checks the password against the bcrypt hash and returns a signed token (JWT) that expires. A wrong password gets a 401.
-- [x] A `get_current_user` dependency, the same `Depends` pattern as `get_session`, on every exercise, workout and set route. No token, or a bad or expired one, gets a 401.
-- [x] A login screen. The frontend saves the token, sends it as `Authorization: Bearer ...`, and goes back to the login screen on a 401.
-- [x] Tests: every data route refuses requests without a token, a wrong password fails, and a valid token works. The existing tests need `get_current_user` overridden in `conftest.py`.
-
-### 7b — Deploy
-
-- [x] `requirements.txt` up to date
-- [x] One service for everything: the `Dockerfile` builds the frontend and the API serves it, so there's one address and no CORS online
-- [x] Installable on a phone (PWA): manifest, icons, and a service worker that lets the app open without a signal. Loading and saving workouts still needs a connection.
-- [ ] Deploy it on Railway with a managed Postgres; set `DATABASE_URL` and the login settings in their dashboard, never in git
-- [ ] Log real workouts on the live version for a week
-
-### 7c — README
-
-- [x] What the project is for, who built what, and how to run it
-- [ ] Data model diagram, the 1RM decision, live link, `/docs` screenshot, progress chart screenshot
-
----
-
-## Open questions
-
-Ask me about these when you reach them.
-
-- **How long a login lasts (7a).** Set to 30 days for now, the suggestion that was here. `LOGIN_DAYS` changes it.
-
-## Later (adding these doesn't touch existing data)
-
-- Cardio distance — a new optional column, `measured_by = distance`
-- An optional `bodyweight` weigh-in on `Workout`, which would allow true e1RM for bodyweight moves
-- Importing old notes-app history — a one-time script; parked
-
-## Notes on order
-
-Finish Phase 5, then build React (Phase 6) before deploying (Phase 7). Deploying the API first would de-risk deployment early, but building against the local API keeps every moving part on my own machine.
-
-Next step: deploy it (7b).
+11. **How long a login lasts** — 30 days. `LOGIN_DAYS` changes it.

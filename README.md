@@ -30,7 +30,7 @@ I built the rest with [Claude Code](https://claude.com/claude-code), following t
 - See each exercise's progress as a chart
 - Behind a password, and installs on a phone's home screen like an app. It opens without a signal, but needs one to load or save workouts.
 
-**Next:** putting it online. The full plan is in [ROADMAP.md](ROADMAP.md).
+**Next:** showing last time's numbers while I log, a full history for each exercise, and better charts. The full plan is in [ROADMAP.md](ROADMAP.md).
 
 ## Built with
 
