@@ -20,7 +20,7 @@ If a feature doesn't make one of those three better, it goes in Later.
 
 **Where things stand:** the backend (Python, FastAPI, Postgres) and the frontend (React) are built, and the app is live on Railway behind a login. Tracking works. Looking back and charts are basic: there's no screen for an exercise's full history, and each exercise has one chart.
 
-**Next step:** restore a database backup once to prove it works (Phase 7), then log real workouts for a week.
+**Next step:** log real workouts on the live version for a week (Phase 7), then use what I learn to order Phase 8.
 
 | Phase | What it gives me |
 | --- | --- |
@@ -39,7 +39,7 @@ Phases 8–10 need no new tables or columns, so they can't put logged workouts a
 - [x] Installable on a phone (PWA). It opens without a signal, but loading and saving need one.
 - [x] Deploy on Railway with a managed Postgres
 - [x] Back up the live database every day (the `daily-backup` job on Railway)
-- [ ] Restore one backup once, to prove it works
+- [x] Restore one backup once, to prove it works (Dec 26, 2026: all 180 workouts came back)
 - [x] **Import my old notes-app history**, so the charts and history start with my past workouts. A one-time Python script that follows [How the notes map to rows](#how-the-notes-map-to-rows):
   - [x] Match each name in the notes to one exercise, so "bench" and "bench press" don't become two. I check the list before anything is saved.
   - [x] List every line it can't read instead of guessing or skipping it
