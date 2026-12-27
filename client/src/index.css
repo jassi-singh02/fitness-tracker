@@ -770,3 +770,262 @@ input[type='date']::-webkit-date-and-time-value {
   width: 100%;
   margin-bottom: -12px;
 }
+
+/* --- Pills: one is picked --- */
+
+.pill {
+  flex: none;
+  height: var(--size-touch);
+  padding: 0 18px;
+  border-radius: var(--radius-pill);
+  background: var(--panel);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.pill[aria-pressed='true'] {
+  background: var(--ink);
+  color: var(--ground);
+}
+
+/* --- Exercises --- */
+
+.search {
+  height: 52px;
+  margin: 0 var(--page-x);
+  padding: 0 18px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  border-radius: var(--radius-pill);
+  background: var(--panel);
+}
+
+.search:focus-within {
+  outline: 3px solid var(--ink);
+}
+
+.search input {
+  flex: 1;
+  min-width: 0;
+  height: 48px;
+  padding: 0;
+  border: 0;
+  outline: none;
+  background: none;
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+.search input::placeholder {
+  color: var(--soft);
+  opacity: 1;
+}
+
+.icon {
+  flex: none;
+}
+
+.filters {
+  display: flex;
+  gap: 8px;
+  padding: 12px var(--page-x) 14px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.filters::-webkit-scrollbar {
+  display: none;
+}
+
+.filters .pill:focus-visible {
+  outline-offset: -5px;
+}
+
+/* --- One exercise, and Progress --- */
+
+.stat {
+  padding: 0 var(--page-x) 4px;
+}
+
+.stat b {
+  margin-right: 7px;
+  font: var(--text-stat);
+  line-height: 1.1;
+  letter-spacing: -0.055em;
+}
+
+.chart svg {
+  display: block;
+  touch-action: pan-y; /* dragging sideways reads the chart, up and down still scrolls */
+}
+
+/* A tap focuses the chart so the arrow keys work, but only keyboard users need to see the outline */
+.chart svg:focus:not(:focus-visible) {
+  outline: none;
+}
+
+.chart svg:focus-visible {
+  outline-offset: -4px;
+}
+
+.chart-grid {
+  stroke: var(--panel);
+  stroke-width: 2;
+}
+
+.chart-line {
+  fill: none;
+  stroke: var(--set-1);
+  stroke-width: 12;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+.chart-dot {
+  fill: var(--ground);
+  stroke: var(--ink);
+  stroke-width: 4;
+}
+
+.chart-rough {
+  fill: var(--ground);
+}
+
+.chart-text {
+  font-size: 15px;
+  fill: var(--soft);
+  font-variant-numeric: lining-nums tabular-nums;
+}
+
+.chart-note {
+  padding: 8px var(--page-x) 16px;
+  font: var(--text-small);
+  color: var(--soft);
+}
+
+.ranges {
+  display: flex;
+  gap: 8px;
+  padding: 0 var(--page-x) 16px;
+}
+
+.ranges .pill {
+  flex: 1;
+  padding: 0;
+}
+
+.session-link {
+  text-decoration: none;
+  min-height: var(--size-touch);
+  display: inline-flex;
+  align-items: center;
+}
+
+/* --- Exercise form --- */
+
+.choices {
+  height: 60px;
+  padding: 6px;
+  display: flex;
+  gap: 4px;
+  border-radius: 30px;
+  background: var(--panel);
+}
+
+.choices label {
+  position: relative;
+  flex: 1;
+  display: grid;
+  place-items: center;
+  border-radius: 24px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+/* The real radio button is there for keyboards and screen readers */
+.choices input,
+.chips input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: inherit;
+}
+
+.choices label:has(:checked),
+.chips label:has(:checked) {
+  background: var(--ink);
+  color: var(--ground);
+}
+
+.choices label:has(:focus-visible),
+.chips label:has(:focus-visible) {
+  outline: 3px solid var(--ink);
+  outline-offset: 2px;
+}
+
+.choices label:has(:disabled) {
+  cursor: default;
+}
+
+.choices label:has(:disabled:not(:checked)) {
+  color: var(--soft);
+  text-decoration: line-through;
+}
+
+.field-hint {
+  font: var(--text-small);
+  color: var(--soft);
+}
+
+summary {
+  min-height: var(--size-touch);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 600;
+  cursor: pointer;
+  list-style: none;
+}
+
+summary::-webkit-details-marker {
+  display: none;
+}
+
+details[open] summary .icon {
+  transform: rotate(180deg);
+}
+
+.chips {
+  padding-top: 8px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.chips label {
+  position: relative;
+  min-height: var(--size-touch);
+  padding: 0 18px;
+  display: grid;
+  place-items: center;
+  border-radius: var(--radius-pill);
+  background: var(--panel);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+/* --- Login --- */
+
+/* This title is long enough to reach the stripes, so it sits below them */
+.login .header {
+  padding-top: calc(150px + env(safe-area-inset-top));
+}
+
+/* In place of the title on Progress, so it looks like one */
+.picker select {
+  font-family: var(--font-display);
+  font-weight: 700;
+  letter-spacing: -0.04em;
+}

@@ -9,6 +9,9 @@ globalThis.ResizeObserver = class {
   disconnect() {}
 }
 
+// Nor can it scroll
+window.scrollTo = () => {}
+
 afterEach(() => {
   cleanup()
   vi.unstubAllGlobals()
