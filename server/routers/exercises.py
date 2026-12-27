@@ -1,22 +1,61 @@
+from collections import defaultdict
+from collections.abc import Sequence
 from fastapi import APIRouter, HTTPException, Depends
 from pydantic import model_validator
 from datetime import date
 from sqlmodel import SQLModel, Field, Session, select, col
 from sqlalchemy import delete, func
 from db import get_session
-from models import MuscleGroup, LoadType, MeasuredBy, Exercise, ExerciseBase, ExerciseSecondaryMuscle, ExerciseCreate, ExerciseResponse, ExerciseUpdate, ProgressResponse, SetEntry, Workout
+from models import MuscleGroup, LoadType, MeasuredBy, Exercise, ExerciseBase, ExerciseSecondaryMuscle, ExerciseCreate, ExerciseResponse, ExerciseUpdate, ProgressResponse, SetEntry, SetEntryResponse, Workout
 from progress import best_per_workout, pick_metric
 
 router = APIRouter(prefix="/exercises")
 
-# Packages up an exercise to send back to the client, including its secondary muscles.
+# Packages up an exercise to send back to the client, including its secondary muscles and last sets.
 def to_response(exercise: Exercise, session: Session) -> ExerciseResponse:
+    return to_responses([exercise], session)[0]
 
-    # Look up the secondary muscles for this exercise
-    groups = get_secondaries(exercise.id, session)
+# Takes a list so that the last sets are one query, no matter how many exercises there are
+def to_responses(exercises: Sequence[Exercise], session: Session) -> list[ExerciseResponse]:
+    last = get_last_sets([exercise.id for exercise in exercises], session)
+    responses = []
+    for exercise in exercises:
+        performed_on, sets = last.get(exercise.id, (None, []))
+        responses.append(ExerciseResponse(
+            **exercise.model_dump(),
+            secondary_muscle_groups=get_secondaries(exercise.id, session),
+            last_performed_on=performed_on,
+            last_sets=sets,
+        ))
+    return responses
 
-    # Put the exercise and its muscles together
-    return ExerciseResponse(**exercise.model_dump(), secondary_muscle_groups=groups)
+# {exercise_id: (date, sets in the order they were done)} for the latest workout with each exercise.
+# Exercises that were never done are left out.
+def get_last_sets(exercise_ids: Sequence[int | None], session: Session) -> dict[int, tuple[date, list[SetEntryResponse]]]:
+    # Number each exercise's workouts from newest to oldest. Sets from the same workout share a number.
+    newest_first = func.dense_rank().over(
+        partition_by=col(SetEntry.exercise_id),
+        order_by=[col(Workout.performed_on).desc(), col(Workout.id).desc()],
+    )
+    ranked = (
+        select(SetEntry.id, Workout.performed_on, newest_first.label("place"))
+        .join(Workout, col(SetEntry.workout_id) == col(Workout.id))
+        .where(col(SetEntry.exercise_id).in_(exercise_ids))
+        .subquery()
+    )
+    query = (
+        select(SetEntry, ranked.c.performed_on)
+        .join(ranked, ranked.c.id == col(SetEntry.id))
+        .where(ranked.c.place == 1)
+        .order_by(col(SetEntry.id))
+    )
+
+    dates = {}
+    sets = defaultdict(list)
+    for entry, performed_on in session.exec(query):
+        dates[entry.exercise_id] = performed_on
+        sets[entry.exercise_id].append(SetEntryResponse.model_validate(entry))
+    return {exercise_id: (dates[exercise_id], sets[exercise_id]) for exercise_id in dates}
 
 # To get the secondary muscle groups as a helper function
 def get_secondaries(exercise_id: int | None, session: Session) -> list[MuscleGroup]:
@@ -76,7 +115,7 @@ def list_exercises(muscle_group: MuscleGroup | None = None, include_archived: bo
 
     query = query.order_by(func.lower(Exercise.name))
     exercises = session.exec(query).all()
-    return [to_response(e, session) for e in exercises]
+    return to_responses(exercises, session)
 
 @router.get("/{exercise_id}", response_model=ExerciseResponse)
 def get_exercise(exercise_id: int, session: Session = Depends(get_session)):

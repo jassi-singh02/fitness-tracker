@@ -286,3 +286,29 @@ def test_delete_removes_exercise_and_its_secondaries(client, session):
 def test_delete_missing_exercise_returns_404(client):
     response = client.delete("/exercises/999")
     assert response.status_code == 404
+
+
+# ----------- LAST TIME -----------
+
+def test_exercises_include_the_sets_from_their_latest_workout(client):
+    def exercise(name):
+        body = {"name": name, "muscle_group": "Chest", "load_type": "external"}
+        return client.post("/exercises", json=body).json()["id"]
+
+    def log(performed_on, exercise_id, *reps):
+        workout = client.post("/workouts", json={"performed_on": performed_on}).json()
+        sets = [{"exercise_id": exercise_id, "weight": 100, "reps": r} for r in reps]
+        assert client.post(f"/workouts/{workout['id']}/sets", json=sets).status_code == 200
+
+    bench, dips, never = exercise("Bench Press"), exercise("Dips"), exercise("Fly")
+    log("2026-12-20", bench, 6, 6, 5)
+    log("2026-12-13", bench, 8)   # logged later, but it happened earlier
+    log("2026-12-01", dips, 12)
+
+    found = {e["id"]: (e["last_performed_on"], [s["reps"] for s in e["last_sets"]]) for e in client.get("/exercises").json()}
+    assert found == {
+        bench: ("2026-12-20", [6, 6, 5]),
+        dips: ("2026-12-01", [12]),
+        never: (None, []),
+    }
+    assert client.get(f"/exercises/{bench}").json()["last_performed_on"] == "2026-12-20"

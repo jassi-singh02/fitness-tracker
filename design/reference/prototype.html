@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Supergraphic</title>
+
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;700;800&family=Outfit:wght@500;600;700&display=swap">
+<style>
+body{margin:0}
+a{color:inherit}a:hover{color:inherit}
+.supergraphicappapp{--ground:#FFFFFF;--ink:#33143A;--panel:#F2EFF3;--soft:#6B5670;--orange:#F47A20;}
+.supergraphicappapp button{font:inherit;color:inherit;border:0;background:none;padding:0;margin:0;cursor:pointer;touch-action:manipulation;border-radius:0;letter-spacing:inherit}
+.supergraphicappapp :focus-visible{outline:3px solid currentColor;outline-offset:-4px}
+</style>
+</helmet>
+<div class="supergraphicappapp" style="width:390px;height:844px;box-sizing:border-box;position:relative;overflow:hidden;display:flex;flex-direction:column;background:var(--ground);color:var(--ink);font-family:Outfit,system-ui,sans-serif;font-weight:500;font-size:17px;line-height:1.25">
+<sc-if value="{{is_workout}}" hint-placeholder-val="{{true}}">
+<div style="position:relative;flex:none;height:92px;box-sizing:border-box;padding:44px 20px 0 8px;display:flex;align-items:center;justify-content:space-between"><button onClick="{{goHome}}" aria-label="All workouts" style="width:44px;height:48px;display:grid;place-items:center"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"></path></svg></button><sc-if value="{{live}}" hint-placeholder-val="{{true}}"><button onClick="{{finish}}" style="height:48px;padding-left:16px;font-weight:600">Finish</button></sc-if></div>
+<div style="position:relative;flex:none;padding:0 20px 14px"><h1 style="margin:0;font-family:Unbounded,'Arial Black',sans-serif;font-size:29px;line-height:1.2;font-weight:700;letter-spacing:-0.055em">{{title}}</h1><div style="color:var(--soft);padding-top:4px">{{when}}</div></div>
+<div style="position:relative;flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;scrollbar-width:none;"><sc-for list="{{blocks}}" as="b" hint-placeholder-count="3"><section style="margin:0 20px;padding:10px 0 14px;border-top:2px solid var(--panel)"><div style="display:flex;align-items:center;justify-content:space-between;min-height:44px"><h2 style="margin:0;font-size:20px;font-weight:600">{{b.name}}</h2><sc-if value="{{b.live}}" hint-placeholder-val="{{true}}"><button onClick="{{b.open}}" aria-label="Add a set of {{b.name}}" style="height:44px;padding-left:20px;font-weight:600;color:#A84A00">Add set</button></sc-if></div><sc-for list="{{b.lines}}" as="l" hint-placeholder-count="2"><div style="display:flex;align-items:center;min-height:48px"><span style="flex:none;width:104px"><span style="font-family:Unbounded,'Arial Black',sans-serif;font-size:22px;font-weight:700;letter-spacing:-0.05em">{{l.w}}</span><span style="padding-left:5px;color:var(--soft)">lb</span></span><span style="display:flex;flex-wrap:wrap;align-items:center;gap:6px"><sc-for list="{{l.reps}}" as="r" hint-placeholder-count="3"><span style="font-variant-numeric:lining-nums tabular-nums;width:42px;height:42px;border-radius:21px;line-height:42px;text-align:center;font-size:19px;font-weight:700;background:{{b.bg}};color:{{b.fg}}">{{r.t}}</span></sc-for><span style="padding-left:5px;color:var(--soft);padding-left:8px">reps</span></span></div></sc-for></section></sc-for><sc-if value="{{none}}" hint-placeholder-val="{{false}}"><div style="color:var(--soft);padding-top:4px;padding:0 20px">Add your first exercise and it will show up here.</div></sc-if></div>
+<sc-if value="{{live}}" hint-placeholder-val="{{true}}"><div style="position:relative;flex:none;padding:12px 20px 28px"><button onClick="{{goPick}}" style="width:100%;height:60px;text-align:center;background:var(--panel);border-radius:30px;font-size:18px;font-weight:600">Add exercise</button></div></sc-if>
+</sc-if>
+<sc-if value="{{is_set}}" hint-placeholder-val="{{false}}">
+<div style="position:relative;flex:none;height:92px;box-sizing:border-box;padding:44px 20px 0 8px;display:flex;align-items:center;justify-content:space-between"><button onClick="{{goWork}}" aria-label="Back to today's workout" style="width:44px;height:48px;display:grid;place-items:center"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"></path></svg></button><sc-if value="{{canUndo}}" hint-placeholder-val="{{false}}"><button onClick="{{undo}}" style="height:48px;padding-left:16px;font-weight:600">Undo</button></sc-if></div>
+<div style="position:relative;flex:none;padding:0 20px"><h1 style="margin:0;font-family:Unbounded,'Arial Black',sans-serif;font-size:25px;line-height:1.25;font-weight:700;letter-spacing:-0.05em">{{ex}}</h1></div>
+<div style="position:relative;flex:1;min-height:0;overflow:hidden;padding:12px 20px 0"><sc-for list="{{today}}" as="l" hint-placeholder-count="2"><div style="display:flex;align-items:center;min-height:48px"><span style="flex:none;width:104px"><span style="font-family:Unbounded,'Arial Black',sans-serif;font-size:22px;font-weight:700;letter-spacing:-0.05em">{{l.w}}</span><span style="padding-left:5px;color:var(--soft)">lb</span></span><span style="display:flex;flex-wrap:wrap;align-items:center;gap:6px"><sc-for list="{{l.reps}}" as="r" hint-placeholder-count="3"><span style="font-variant-numeric:lining-nums tabular-nums;width:42px;height:42px;border-radius:21px;line-height:42px;text-align:center;font-size:19px;font-weight:700;background:{{cbg}};color:{{cfg}}">{{r.t}}</span></sc-for><span style="padding-left:5px;color:var(--soft);padding-left:8px">reps</span></span></div></sc-for><sc-if value="{{fresh}}" hint-placeholder-val="{{false}}"><div style="color:var(--soft);padding-top:4px;padding-top:8px">No sets yet today</div></sc-if></div>
+<div style="position:relative;flex:none;padding:0 20px 14px;display:flex;justify-content:space-between;gap:12px;color:var(--soft);font-variant-numeric:lining-nums tabular-nums"><span>{{lastDay}}</span><span>{{lastText}}</span></div>
+<div style="position:relative;flex:none;padding:0 20px 28px;">
+<div style="height:92px;box-sizing:border-box;padding:8px;border-radius:46px;background:var(--panel);display:flex;align-items:center"><button onClick="{{wDown}}" aria-label="Less weight" style="width:76px;height:76px;border-radius:38px;background:#FFFFFF;font-size:36px;line-height:1;text-align:center">−</button><div style="flex:1;text-align:center;white-space:nowrap"><span style="font-family:Unbounded,'Arial Black',sans-serif;font-size:44px;font-weight:700;letter-spacing:-0.055em;line-height:1">{{w}}</span><span style="padding-left:7px">lb</span></div><button onClick="{{wUp}}" aria-label="More weight" style="width:76px;height:76px;border-radius:38px;background:#FFFFFF;font-size:36px;line-height:1;text-align:center">+</button></div>
+<div style="height:92px;box-sizing:border-box;padding:8px;border-radius:46px;background:var(--panel);display:flex;align-items:center;margin-top:10px"><button onClick="{{rDown}}" aria-label="One rep fewer" style="width:76px;height:76px;border-radius:38px;background:#FFFFFF;font-size:36px;line-height:1;text-align:center">−</button><div style="flex:1;text-align:center;white-space:nowrap"><span style="font-family:Unbounded,'Arial Black',sans-serif;font-size:44px;font-weight:700;letter-spacing:-0.055em;line-height:1">{{r}}</span><span style="padding-left:7px">reps</span></div><button onClick="{{rUp}}" aria-label="One rep more" style="width:76px;height:76px;border-radius:38px;background:#FFFFFF;font-size:36px;line-height:1;text-align:center">+</button></div>
+<button onClick="{{logIt}}" style="width:100%;height:76px;margin-top:18px;text-align:center;background:var(--orange);color:var(--ink);border-radius:38px;font-family:Unbounded,'Arial Black',sans-serif;font-size:19px;font-weight:700;letter-spacing:-0.04em">Log set {{n}}</button></div>
+</sc-if>
+<sc-if value="{{is_home}}" hint-placeholder-val="{{false}}"><svg width="390" height="150" viewBox="0 0 390 150" aria-hidden="true" style="position:absolute;left:0;top:0"><path d="M240 -5V6A110 110 0 0 0 350 116H400" fill="none" stroke="#F47A20" stroke-width="17.500"></path><path d="M257 -5V6A93 93 0 0 0 350 99H400" fill="none" stroke="#D42C61" stroke-width="17.500"></path><path d="M274 -5V6A76 76 0 0 0 350 82H400" fill="none" stroke="#7B2A66" stroke-width="17.500"></path><path d="M291 -5V6A59 59 0 0 0 350 65H400" fill="none" stroke="#25A39C" stroke-width="17.500"></path><path d="M308 -5V6A42 42 0 0 0 350 48H400" fill="none" stroke="#F6B73C" stroke-width="17.500"></path></svg>
+<div style="position:relative;flex:none;padding:56px 20px 20px"><h1 style="margin:0;font-family:Unbounded,'Arial Black',sans-serif;font-size:29px;line-height:1.2;font-weight:700;letter-spacing:-0.055em">Workouts</h1><div style="color:var(--soft);padding-top:4px">December</div></div>
+<div style="position:relative;flex:1;min-height:0;overflow-y:auto;scrollbar-width:none"><sc-for list="{{months}}" as="m" hint-placeholder-count="6"><button onClick="{{m.open}}" style="width:100%;box-sizing:border-box;display:flex;align-items:center;gap:16px;text-align:left;height:80px;padding:0 20px;border-top:2px solid var(--panel)"><span style="flex:none;width:40px;text-align:center;"><span style="display:block;font-family:Unbounded,'Arial Black',sans-serif;font-size:22px;font-weight:700;letter-spacing:-0.05em;line-height:1.2">{{m.day}}</span><span style="display:block;font-size:15px;color:var(--soft)">{{m.wd}}</span></span><span style="flex:1;min-width:0"><span style="display:block;font-size:21px;font-weight:600">{{m.name}}</span><span style="display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:16px;color:var(--soft)">{{m.sub}}</span></span></button></sc-for></div>
+<div style="position:relative;flex:none;padding:14px 20px 12px;"><button onClick="{{main}}" style="width:100%;height:64px;text-align:center;background:var(--orange);color:var(--ink);border-radius:38px;font-family:Unbounded,'Arial Black',sans-serif;font-size:19px;font-weight:700;letter-spacing:-0.04em">{{cta}}</button></div>
+<nav aria-label="Main" style="position:relative;flex:none;display:flex;padding-bottom:8px;"><button type="button" aria-current="page" style="flex:1;height:52px;text-align:center;font-weight:700">Workouts</button><button type="button" style="flex:1;height:52px;text-align:center;color:var(--soft)">Exercises</button><button type="button" style="flex:1;height:52px;text-align:center;color:var(--soft)">Progress</button></nav>
+</sc-if>
+<sc-if value="{{is_pick}}" hint-placeholder-val="{{false}}">
+<div style="position:relative;flex:none;height:92px;box-sizing:border-box;padding:44px 20px 0 8px;display:flex;align-items:center"><button onClick="{{goWork}}" aria-label="Back to today's workout" style="width:44px;height:48px;display:grid;place-items:center"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"></path></svg></button></div>
+<div style="position:relative;flex:none;padding:0 20px 14px"><h1 style="margin:0;font-family:Unbounded,'Arial Black',sans-serif;font-size:29px;line-height:1.2;font-weight:700;letter-spacing:-0.055em">Add exercise</h1></div>
+<div style="position:relative;flex:1;min-height:0;overflow-y:auto;scrollbar-width:none"><sc-for list="{{choices}}" as="c" hint-placeholder-count="7"><button onClick="{{c.open}}" style="display:block;width:100%;height:78px;padding:0 20px;text-align:left;border-top:2px solid var(--panel)"><span style="display:block;font-size:21px;font-weight:600">{{c.name}}</span><span style="display:block;font-size:16px;color:var(--soft)">{{c.sub}}</span></button></sc-for></div>
+</sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"start":{"editor":"enum","options":["workout","set","home","pick"],"default":"workout"},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { scr: (props && props.start) || 'workout', past: null, ex: 2, w: 60, r: 10, added: 0, active: true, saved: [], log: [[0, 155, 8], [0, 170, 7], [0, 170, 6], [0, 170, 6], [1, 60, 8], [1, 60, 8], [1, 60, 7], [2, 50, 12], [2, 60, 10], [2, 60, 10]] };
+  }
+  // Sample data. A set is [exercise, weight, reps], the same shape as a SetEntry row.
+  data() {
+    const E = [['Bench Press', 'Chest', 5], ['DB Incline Press', 'Chest', 5], ['Triceps Pushdown', 'Triceps', 5], ['Overhead Extension', 'Triceps', 5], ['Barbell Row', 'Back', 5], ['Lat Pulldown', 'Back', 5], ['Hammer Curl', 'Biceps', 2.5], ['Back Squat', 'Legs', 5], ['Romanian Deadlift', 'Legs', 5], ['Leg Curl', 'Legs', 5]].map((a, id) => ({ id, name: a[0], group: a[1], inc: a[2] }));
+    const S = (id, w, ...r) => r.map((x) => [id, w, x]);
+    const H = [
+      ['Thu', 24, [...S(7, 185, 8), ...S(7, 225, 6, 6, 5), ...S(8, 185, 8, 8, 8), ...S(9, 90, 12, 11, 10)]],
+      ['Tue', 22, [...S(4, 155, 8, 8, 7), ...S(5, 140, 10, 9), ...S(5, 130, 10), ...S(6, 35, 10, 9, 8)]],
+      ['Sun', 20, [...S(0, 170, 6, 6, 5), ...S(1, 60, 8, 7, 7), ...S(2, 60, 10, 9, 9)]],
+      ['Thu', 17, [...S(7, 225, 6, 5, 5), ...S(8, 185, 8, 8), ...S(9, 90, 11, 10, 10)]],
+      ['Tue', 15, [...S(4, 150, 8, 8, 8), ...S(5, 140, 9, 9, 8), ...S(6, 35, 9, 9)]],
+      ['Sun', 13, [...S(0, 165, 7, 6, 6), ...S(1, 60, 7, 7, 6), ...S(3, 45, 12, 10, 10)]]
+    ].map((a) => ({ wd: a[0], day: a[1], sets: a[2] }));
+    return { E, H: [...this.state.saved, ...H] };
+  }
+  label(sets, E) {
+    const c = {}; sets.forEach((s) => { const g = E[s[0]].group; c[g] = (c[g] || 0) + 1; });
+    const n = Object.entries(c).filter((x) => x[1] >= sets.length * 0.25).sort((a, b) => b[1] - a[1]).map((x) => x[0]);
+    return n.join(' & ') || 'New workout';
+  }
+  // One line per weight: the weight, then the reps of every set done at it.
+  lines(sets, fresh) {
+    const out = [];
+    sets.forEach((s, i) => { let l = out.find((x) => x.w === s[1]); if (!l) { l = { w: s[1], reps: [] }; out.push(l); } l.reps.push({ t: s[2], fresh: fresh && i === sets.length - 1 }); });
+    return out;
+  }
+  renderVals() {
+    const { E, H } = this.data(), s = this.state, set = (x) => () => this.setState(x), v = {};
+    ['home', 'workout', 'set', 'pick'].forEach((k) => { v['is_' + k] = s.scr === k; });
+    const live = s.past === null, sets = live ? s.log : H[s.past].sets, plural = (n) => n + (n === 1 ? ' set' : ' sets');
+    const mine = (id) => s.log.filter((x) => x[0] === id), last = (id) => { const h = H.find((x) => x.sets.some((y) => y[0] === id)); return h ? { h, sets: h.sets.filter((y) => y[0] === id) } : null; };
+    const text = (a) => this.lines(a).map((l) => l.w + ' × ' + l.reps.map((x) => x.t).join(', ')).join('; ');
+    const open = (id) => () => this.setState((p) => { const m = p.log.filter((x) => x[0] === id).pop() || (last(id) ? last(id).sets[0] : [id, 45, 10]); return { scr: 'set', ex: id, w: m[1], r: m[2], added: 0 }; });
+    const kind = (a) => { const l = this.label(a, E); return /Chest|Triceps/.test(l) ? 'push' : /Back|Biceps/.test(l) ? 'pull' : /Legs/.test(l) ? 'legs' : 'push'; };
+    const ids = [...new Set(sets.map((x) => x[0]))], SK = {"chips": [{"bg": "#F47A20", "fg": "#33143A"}, {"bg": "#D42C61", "fg": "#FFFFFF"}, {"bg": "#7B2A66", "fg": "#FFFFFF"}, {"bg": "#25A39C", "fg": "#0B0B0B"}, {"bg": "#F6B73C", "fg": "#33143A"}]};
+    const look = (id, k) => (SK.chips ? SK.chips[k % SK.chips.length] : {});
+    v.live = live; v.title = this.label(sets, E); v.when = live ? 'Today, ' + plural(sets.length) : H[s.past].wd + ' ' + H[s.past].day + ' Dec, ' + plural(sets.length);
+    v.blocks = ids.map((id, k) => ({ name: E[id].name, live, open: open(id), lines: this.lines(sets.filter((x) => x[0] === id)), ...look(id, k) }));
+    v.none = !sets.length;
+    v.finish = () => this.setState((p) => ({ scr: 'home', past: null, active: false, saved: p.log.length ? [{ wd: 'Sat', day: 26, sets: p.log }, ...p.saved] : p.saved, log: [] }));
+    v.cta = s.active ? 'Continue workout' : 'Start workout'; v.main = set({ scr: 'workout', past: null, active: true });
+    v.goHome = set({ scr: 'home', past: null }); v.goWork = set({ scr: 'workout', past: null }); v.goPick = set({ scr: 'pick' });
+    v.months = [...(s.active ? [{ wd: 'Sat', day: 26, name: this.label(s.log, E), sub: 'In progress, ' + plural(s.log.length), open: v.goWork, kind: kind(s.log) }] : []), ...H.map((h, i) => ({ wd: h.wd, day: h.day, name: this.label(h.sets, E), sub: [...new Set(h.sets.map((x) => x[0]))].map((id) => E[id].name).join(', '), open: set({ scr: 'workout', past: i }), kind: kind(h.sets) }))].map((x) => ({ ...x, ...(SK.kinds ? SK.kinds[x.kind] : {}) }));
+    const e = E[s.ex], m = mine(e.id), l = last(e.id);
+    v.ex = e.name; v.today = this.lines(m, s.added > 0); v.fresh = !m.length; v.w = s.w; v.r = s.r; v.n = m.length + 1;
+    v.lastText = l ? text(l.sets) : 'First time'; v.lastDay = l ? 'Last time, ' + l.h.wd + ' ' + l.h.day + ' Dec' : 'Last time';
+    v.wUp = set({ w: s.w + e.inc }); v.wDown = set({ w: Math.max(0, s.w - e.inc) }); v.rUp = set({ r: s.r + 1 }); v.rDown = set({ r: Math.max(1, s.r - 1) });
+    v.logIt = () => this.setState((p) => ({ log: [...p.log, [e.id, p.w, p.r]], added: p.added + 1 }));
+    v.canUndo = s.added > 0; v.undo = () => this.setState((p) => ({ log: p.log.slice(0, -1), added: p.added - 1 }));
+    v.choices = [2, 3, 0, 1, 4, 5, 6, 7, 8, 9].filter((id) => !s.log.some((x) => x[0] === id)).map((id) => ({ name: E[id].name, sub: last(id) ? text(last(id).sets) : 'First time', open: open(id) }));
+    const vol = (a) => a.reduce((t, x) => t + x[1] * x[2], 0); v.lev = l ? Math.round(Math.min(1, vol(m) / vol(l.sets)) * 844) : 0;
+    const col = look(e.id, Math.max(0, ids.indexOf(e.id) < 0 ? ids.length : ids.indexOf(e.id))); v.cbg = col.bg; v.cfg = col.fg;
+    const P = SK.kinds ? SK.kinds[s.scr === 'workout' ? kind(sets) : kind(s.log)] : {}; v.g = P.g; v.k = P.k;
+    return v;
+  }
+}
+</script>
+<script>
+
+(()=>{const src=document.querySelector('x-dc');const h=src.querySelector('helmet');if(h){h.querySelectorAll('style').forEach(s=>document.head.appendChild(s));h.remove()}
+const tpl=src.cloneNode(true);src.innerHTML='';class DCLogic{constructor(p){this.props=p||{}}setState(f){const x=typeof f==='function'?f(this.state):f;this.state={...this.state,...x};draw()}}
+const code=document.querySelector('script[data-dc-script]').textContent;const C=new Function('DCLogic',code+';return Component')(DCLogic);const c=new C({});window.bad=[];
+const get=(p,s)=>{p=p.trim();if(p==='true')return true;if(p==='false')return false;const v=p.split('.').reduce((o,k)=>o==null?undefined:o[k],s);if(v===undefined)bad.push(p);return v};
+const sub=(t,s)=>t.replace(/\{\{(.+?)\}\}/g,(_,p)=>get(p,s));
+function walk(n,s,out){for(const k of n.childNodes){if(k.nodeType===3){out.appendChild(document.createTextNode(sub(k.nodeValue,s)));continue}if(k.nodeType!==1)continue;const t=k.tagName.toLowerCase();
+if(t==='sc-if'){if(get(k.getAttribute('value').slice(2,-2),s))walk(k,s,out);continue}
+if(t==='sc-for'){(get(k.getAttribute('list').slice(2,-2),s)||[]).forEach(i=>walk(k,{...s,[k.getAttribute('as')]:i},out));continue}
+const e=k.cloneNode(false);for(const a of [...k.attributes]){if(a.name==='onclick'){e.removeAttribute(a.name);const f=get(a.value.slice(2,-2),s);e.addEventListener('click',f)}else if(a.value.includes('{{'))e.setAttribute(a.name,sub(a.value,s))}walk(k,s,e);out.appendChild(e)}}
+function draw(){const f=document.createDocumentFragment();walk(tpl,c.renderVals(),f);src.innerHTML='';src.appendChild(f)}window.comp=c;draw();})();
+
+</script>
+</body>
+</html>

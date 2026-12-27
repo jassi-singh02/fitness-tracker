@@ -121,6 +121,9 @@ class ExerciseResponse(ExerciseBase):
     # This is the model that is sent to the client on each route
     id: int
     secondary_muscle_groups: list[MuscleGroup]
+    # worked out from the sets: what was done in the latest workout that has this exercise
+    last_performed_on: date | None = None
+    last_sets: list["SetEntryResponse"] = []
 
 # This is for the patch route, everything is optional for the client to edit
 # load_type is left out on purpose: changing it would change what past sets mean
@@ -162,11 +165,12 @@ class MainGroupCount(SQLModel):
     sets: int
 
 # the json response that we give to the client
-# muscle_groups and label are worked out from the sets, the table doesn't have them
+# muscle_groups, label and exercises are worked out from the sets, the table doesn't have them
 class WorkoutResponse(WorkoutBase):
     id: int
     muscle_groups: list[MainGroupCount]
     label: str | None
+    exercises: list[str]   # names, in the order they were started
 
 # the request body for PATCH to edit workouts
 class WorkoutUpdate(SQLModel):
@@ -205,6 +209,9 @@ class SetEntryUpdate(SQLModel):
     reps: int | None = Field(default=None, gt=0)
     duration_seconds: FiniteFloat | None = Field(default=None, gt=0)
     note: str | None = None
+
+# ExerciseResponse is defined before SetEntryResponse, so it needs a second look now that both exist
+ExerciseResponse.model_rebuild()
 
 # --- WorkoutDetailResponse ---
 

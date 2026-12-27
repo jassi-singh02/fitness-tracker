@@ -11,7 +11,7 @@ from models import Exercise, WorkoutBase, Workout, WorkoutCreate, WorkoutRespons
 router = APIRouter(prefix="/workouts")
 
 # Packages up workouts to send back to the client, with their muscle group counts and labels.
-# Takes a list so that listing 100 workouts is still only one extra query.
+# Takes a list so that listing 100 workouts is still only two extra queries.
 def to_responses(workouts: Sequence[Workout], session: Session) -> list[WorkoutResponse]:
 
     # SELECT s.workout_id, e.muscle_group, COUNT(*) FROM set_entry s JOIN exercise e ON e.id = s.exercise_id
@@ -28,10 +28,24 @@ def to_responses(workouts: Sequence[Workout], session: Session) -> list[WorkoutR
     for workout_id, muscle, sets in session.exec(query):
         counts[workout_id][muscle] = sets
 
+    # The first set of each exercise says when it was started
+    query = (
+        select(SetEntry.workout_id, Exercise.name)
+        .join(Exercise, col(Exercise.id) == col(SetEntry.exercise_id))
+        .where(col(SetEntry.workout_id).in_([workout.id for workout in workouts]))
+        .group_by(col(SetEntry.workout_id), col(Exercise.id), col(Exercise.name))
+        .order_by(func.min(SetEntry.id))
+    )
+
+    # {workout_id: [exercise names]}
+    names = defaultdict(list)
+    for workout_id, name in session.exec(query):
+        names[workout_id].append(name)
+
     responses = []
     for workout in workouts:
         groups = count_main_groups(counts[workout.id])
-        responses.append(WorkoutResponse(**workout.model_dump(), muscle_groups=groups, label=make_label(groups)))
+        responses.append(WorkoutResponse(**workout.model_dump(), muscle_groups=groups, label=make_label(groups), exercises=names[workout.id]))
     return responses
 
 # The same thing for just one workout
