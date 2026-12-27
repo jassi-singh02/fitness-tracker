@@ -1,6 +1,7 @@
 import { useLayoutEffect } from 'react'
 import { HashRouter, Navigate, Route, Routes, useLocation, useNavigationType } from 'react-router'
 import { useIsLoggedIn } from './auth'
+import { AddExercise } from './pages/AddExercise'
 import { AddSet } from './pages/AddSet'
 import { EditSet } from './pages/EditSet'
 import { Login } from './pages/Login'
@@ -31,6 +32,7 @@ function App() {
         <Route path="/workouts" element={<WorkoutList />} />
         <Route path="/workouts/new" element={<NewWorkout />} />
         <Route path="/workouts/:id" element={<WorkoutDetail />} />
+        <Route path="/workouts/:id/add" element={<AddExercise />} />
         <Route path="/workouts/:id/exercises/:exerciseId" element={<AddSet />} />
         <Route path="/workouts/:id/sets/:setId" element={<EditSet />} />
         <Route path="*" element={<Navigate to="/workouts" replace />} />
