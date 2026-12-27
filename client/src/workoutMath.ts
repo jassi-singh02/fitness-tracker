@@ -84,3 +84,8 @@ export function sessionBefore(sessions: Session[], workout: Pick<Workout, 'id' |
 export function findCurrent(workouts: Workout[], today: string): Workout | undefined {
   return workouts.find((workout) => workout.performed_on === today)
 }
+
+// Exercises you did lately come first, then the ones you never did. The API already sorts by name, which breaks ties.
+export function recentFirst(exercises: Exercise[]): Exercise[] {
+  return exercises.toSorted((a, b) => (b.last_performed_on ?? '').localeCompare(a.last_performed_on ?? ''))
+}

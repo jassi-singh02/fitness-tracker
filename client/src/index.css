@@ -322,6 +322,14 @@ h1.exercise-title {
   text-decoration: none;
 }
 
+.workouts .list-row {
+  min-height: 78px;
+}
+
+.picks .list-row {
+  min-height: 76px;
+}
+
 .list-text {
   flex: 1;
   min-width: 0;
@@ -379,6 +387,7 @@ h2 {
 .set-weight {
   flex: none;
   min-width: 104px;
+  height: var(--size-set);
   padding-right: 8px;
   line-height: var(--size-set);
   white-space: nowrap;
@@ -403,6 +412,10 @@ h2 {
 .unit,
 .circles-unit {
   color: var(--soft);
+}
+
+.unit {
+  margin-left: 2px;
 }
 
 .circles {
@@ -714,4 +727,46 @@ input[type='date']::-webkit-date-and-time-value {
     min-height: 64px;
     margin-top: 12px;
   }
+}
+
+/* --- Workouts --- */
+
+.month {
+  padding: 20px var(--page-x) 8px;
+  border-top: var(--divider);
+  font: var(--text-body);
+  color: var(--soft);
+}
+
+.month + .list > li:first-child {
+  border-top: 0;
+}
+
+.day {
+  flex: none;
+  width: 40px;
+  text-align: center;
+}
+
+.day b {
+  display: block;
+  font: var(--text-weight);
+  line-height: 1.2;
+  letter-spacing: -0.05em;
+}
+
+.day span {
+  display: block;
+  font-size: 15px;
+  color: var(--soft);
+}
+
+.bottom-controls > .error {
+  padding-bottom: 12px;
+}
+
+/* A second, quieter choice under the main button. It's 44px tall, so it needs less space around it. */
+.button.main + .button.plain {
+  width: 100%;
+  margin-bottom: -12px;
 }

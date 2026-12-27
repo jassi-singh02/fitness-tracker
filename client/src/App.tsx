@@ -4,7 +4,9 @@ import { useIsLoggedIn } from './auth'
 import { AddSet } from './pages/AddSet'
 import { EditSet } from './pages/EditSet'
 import { Login } from './pages/Login'
+import { NewWorkout } from './pages/NewWorkout'
 import { WorkoutDetail } from './pages/WorkoutDetail'
+import { WorkoutList } from './pages/WorkoutList'
 
 // A new screen starts at the top. Going back with the phone's own gesture keeps your place.
 function ScrollToTop() {
@@ -26,6 +28,8 @@ function App() {
     <HashRouter>
       <ScrollToTop />
       <Routes>
+        <Route path="/workouts" element={<WorkoutList />} />
+        <Route path="/workouts/new" element={<NewWorkout />} />
         <Route path="/workouts/:id" element={<WorkoutDetail />} />
         <Route path="/workouts/:id/exercises/:exerciseId" element={<AddSet />} />
         <Route path="/workouts/:id/sets/:setId" element={<EditSet />} />

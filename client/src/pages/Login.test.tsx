@@ -36,6 +36,6 @@ it('goes back to the login screen when the login has run out', async () => {
 it('stays logged in when something else goes wrong', async () => {
   fakeApi({ 'GET /workouts': reply(500, { detail: 'Internal Server Error' }) })
   openApp('/workouts')
-  expect(await screen.findByRole('alert')).toHaveTextContent('Internal Server Error')
+  expect(await screen.findByRole('alert')).toHaveTextContent('The server had a problem')
   expect(getToken()).toBe('test-token')
 })
