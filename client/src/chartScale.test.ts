@@ -23,6 +23,11 @@ describe('niceTicks', () => {
   })
 })
 
+it('can stick to whole numbers', () => {
+  expect(niceTicks([8, 8], 2, 1)).toEqual([7, 8, 9])
+  expect(niceTicks([8, 9], 2, 1)).toEqual([8, 9])
+})
+
 it('counts days across a daylight saving change', () => {
   expect(dayNumber('2026-11-02') - dayNumber('2026-10-31')).toBe(2)
 })

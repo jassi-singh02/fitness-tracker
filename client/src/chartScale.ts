@@ -1,10 +1,11 @@
 // Picks round numbers for the side of the chart, like 180 / 190 / 200, that cover every value.
-export function niceTicks(values: number[], target = 4): number[] {
+// The space between them is never less than minStep, because half a rep means nothing.
+export function niceTicks(values: number[], target = 4, minStep = 0): number[] {
   const low = Math.min(...values)
   const high = Math.max(...values)
 
   // The space between ticks is always 1, 2 or 5 times a power of ten
-  const rough = (high - low || Math.abs(high) * 0.1 || 1) / target
+  const rough = Math.max((high - low || Math.abs(high) * 0.1 || 1) / target, minStep)
   const power = 10 ** Math.floor(Math.log10(rough))
   const step = [1, 2, 5, 10].map((n) => n * power).find((n) => n >= rough)!
 

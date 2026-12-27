@@ -4,9 +4,11 @@ import { useIsLoggedIn } from './auth'
 import { AddExercise } from './pages/AddExercise'
 import { AddSet } from './pages/AddSet'
 import { EditSet } from './pages/EditSet'
+import { ExerciseDetail } from './pages/ExerciseDetail'
 import { ExerciseList } from './pages/ExerciseList'
 import { Login } from './pages/Login'
 import { NewWorkout } from './pages/NewWorkout'
+import { ProgressPage } from './pages/ProgressPage'
 import { WorkoutDetail } from './pages/WorkoutDetail'
 import { WorkoutList } from './pages/WorkoutList'
 
@@ -37,6 +39,9 @@ function App() {
         <Route path="/workouts/:id/exercises/:exerciseId" element={<AddSet />} />
         <Route path="/workouts/:id/sets/:setId" element={<EditSet />} />
         <Route path="/exercises" element={<ExerciseList />} />
+        <Route path="/exercises/:exerciseId" element={<ExerciseDetail />} />
+        <Route path="/progress" element={<ProgressPage />} />
+        <Route path="/progress/:exerciseId" element={<ProgressPage />} />
         <Route path="*" element={<Navigate to="/workouts" replace />} />
       </Routes>
     </HashRouter>
