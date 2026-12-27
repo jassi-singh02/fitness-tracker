@@ -87,6 +87,7 @@ function LogSet({ workout, exercise, back, lastTime, failed }: Props) {
   })
   const [mistake, setMistake] = useState<string | null>(null)
   const [logged, setLogged] = useState<number[]>([]) // the ids of sets logged on this visit, for Undo
+  const [newId, setNewId] = useState<number>()       // the set that pops in. Undo clears it, so the one before doesn't pop again.
   const lastTap = useRef(-Infinity)
   const logSets = useLogSets(workout.id)
   const deleteSet = useDeleteSet()
@@ -106,6 +107,7 @@ function LogSet({ workout, exercise, back, lastTime, failed }: Props) {
     logSets.mutate([{ exercise_id: exercise.id, ...result.values }], {
       onSuccess: (saved) => {
         setLogged((ids) => [...ids, ...saved.map((set) => set.id)])
+        setNewId(saved.at(-1)?.id)
         // Keep the weight and reps for the next set
         setDraft((current) => ({ ...current, note: '' }))
       },
@@ -114,6 +116,7 @@ function LogSet({ workout, exercise, back, lastTime, failed }: Props) {
 
   function undo() {
     setMistake(null)
+    setNewId(undefined)
     logSets.reset()
     deleteSet.mutate(logged[logged.length - 1], { onSuccess: () => setLogged((ids) => ids.slice(0, -1)) })
   }
@@ -139,7 +142,7 @@ function LogSet({ workout, exercise, back, lastTime, failed }: Props) {
     >
       {sets.length === 0 && <Empty>{workout.performed_on === today() ? 'No sets yet today' : 'No sets yet'}</Empty>}
       <div className="today-sets">
-        <SetLines exercise={exercise} sets={sets} colorIndex={place === -1 ? groups.length : place} editable newId={logged.at(-1)} />
+        <SetLines exercise={exercise} sets={sets} colorIndex={place === -1 ? groups.length : place} editable newId={newId} />
         {/* The key closes the field again after a set is logged */}
         <SetNote key={logged.length} draft={draft} onChange={setDraft} form="set-form" />
       </div>

@@ -393,6 +393,13 @@ h2 {
   white-space: nowrap;
 }
 
+/* Leaves room for three sets and "reps" on one line */
+@media (max-width: 374px) {
+  .set-weight {
+    min-width: 88px;
+  }
+}
+
 /* One bodyweight exercise widens every line on the screen, so the circles still line up */
 .screen:has(.wide) .set-weight {
   min-width: 124px;
@@ -704,6 +711,11 @@ input[type='date']::-webkit-date-and-time-value {
   gap: 12px;
   color: var(--soft);
   font-variant-numeric: lining-nums tabular-nums;
+}
+
+/* The date stays whole, a long list of sets wraps */
+.last-time > :first-child {
+  flex: none;
 }
 
 .last-time > :last-child {
