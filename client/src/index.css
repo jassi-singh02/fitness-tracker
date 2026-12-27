@@ -438,6 +438,10 @@ a.circle::after {
   inset: -3px;
 }
 
+.circle.current {
+  outline: 3px solid var(--ink);
+}
+
 .circle.new {
   animation: pop 180ms ease-out;
 }
@@ -672,4 +676,42 @@ input[type='date']::-webkit-date-and-time-value {
   margin: 0 var(--page-x);
   padding: 10px 0 14px;
   border-top: var(--divider);
+}
+
+/* --- Add set --- */
+
+.today-sets {
+  padding: 0 var(--page-x);
+}
+
+.last-time {
+  padding-bottom: 14px;
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  color: var(--soft);
+  font-variant-numeric: lining-nums tabular-nums;
+}
+
+.last-time > :last-child {
+  text-align: right;
+}
+
+.set-form > .error {
+  padding-top: 14px;
+}
+
+.set-form > .button {
+  margin-top: 18px;
+}
+
+.today-sets .field {
+  padding: 10px 0 14px;
+}
+
+@media (max-width: 374px) {
+  .set-form > .button.main {
+    min-height: 64px;
+    margin-top: 12px;
+  }
 }

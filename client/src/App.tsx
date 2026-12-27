@@ -1,6 +1,8 @@
 import { useLayoutEffect } from 'react'
 import { HashRouter, Navigate, Route, Routes, useLocation, useNavigationType } from 'react-router'
 import { useIsLoggedIn } from './auth'
+import { AddSet } from './pages/AddSet'
+import { EditSet } from './pages/EditSet'
 import { Login } from './pages/Login'
 import { WorkoutDetail } from './pages/WorkoutDetail'
 
@@ -25,6 +27,8 @@ function App() {
       <ScrollToTop />
       <Routes>
         <Route path="/workouts/:id" element={<WorkoutDetail />} />
+        <Route path="/workouts/:id/exercises/:exerciseId" element={<AddSet />} />
+        <Route path="/workouts/:id/sets/:setId" element={<EditSet />} />
         <Route path="*" element={<Navigate to="/workouts" replace />} />
       </Routes>
     </HashRouter>

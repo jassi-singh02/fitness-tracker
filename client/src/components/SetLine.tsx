@@ -10,10 +10,11 @@ type Props = {
   colorIndex?: number   // the exercise's place in the workout, counting from 0
   editable?: boolean    // tapping a circle opens that set
   newId?: number        // the set that was just logged, which pops in
+  currentId?: number    // the set being edited, which gets a ring
 }
 
 // One exercise's sets: a line per weight with a circle per set, then any notes
-export function SetLines({ exercise, sets, colorIndex = 0, editable = false, newId }: Props) {
+export function SetLines({ exercise, sets, colorIndex = 0, editable = false, newId, currentId }: Props) {
   const number = new Map(sets.map((set, index) => [set.id, index + 1]))
   const color = (colorIndex % 5) + 1
   const style = { '--set': `var(--set-${color})`, '--on-set': `var(--on-set-${color})` } as CSSProperties
@@ -29,7 +30,7 @@ export function SetLines({ exercise, sets, colorIndex = 0, editable = false, new
               <li key={set.id}>
                 <Circle
                   set={set} label={spokenSet(exercise, set, number.get(set.id)!)}
-                  editable={editable} isNew={set.id === newId}
+                  editable={editable} isNew={set.id === newId} isCurrent={set.id === currentId}
                 />
               </li>
             ))}
@@ -51,9 +52,12 @@ function Weight({ exercise, weight }: { exercise: Exercise; weight: number }) {
   return <span className="set-weight"><b>{text}</b> <span className="unit">lb</span></span>
 }
 
-function Circle({ set, label, editable, isNew }: { set: SetEntry; label: string; editable: boolean; isNew: boolean }) {
+type CircleProps = { set: SetEntry; label: string; editable: boolean; isNew: boolean; isCurrent: boolean }
+
+function Circle({ set, label, editable, isNew, isCurrent }: CircleProps) {
   const { pathname, search } = useLocation()
   const className = isNew ? 'circle new' : 'circle'
+  if (isCurrent) return <span className="circle current" role="img" aria-label={`${label}, editing`}>{amountOf(set)}</span>
   if (!editable) return <span className={className} role="img" aria-label={label}>{amountOf(set)}</span>
   return (
     // from: where to go back to afterwards

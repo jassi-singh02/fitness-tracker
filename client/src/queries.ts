@@ -12,6 +12,7 @@ import { QueryClient, useMutation, useQuery, useQueryClient } from "@tanstack/re
 import * as api from "./api";
 import { setToken } from "./auth";
 import type { ExerciseChanges, NewSet, SetEntry, SetValues, WorkoutDetail } from "./types";
+import { toSessions } from "./workoutMath";
 
 export function createQueryClient() {
     return new QueryClient({
@@ -43,8 +44,20 @@ export const useWorkout = (id: number) =>
 export const useExerciseSets = (exerciseId: number) =>
     useQuery({ queryKey: ["exercises", exerciseId, "sets"], queryFn: () => api.getExerciseSets(exerciseId) });
 
+// Everything done with one exercise, grouped by workout, newest first
+export function useSessions(exerciseId: number) {
+    const sets = useExerciseSets(exerciseId);
+    const workouts = useWorkouts();
+    return {
+        sessions: sets.data && workouts.data ? toSessions(sets.data, workouts.data) : undefined,
+        error: sets.error ?? workouts.error,
+        refetch: () => { void sets.refetch(); void workouts.refetch(); },
+    };
+}
+
 // --- Changing ---
 // Returning the invalidate promise keeps the button in its "saving" state until the new data has arrived.
+// Sets don't wait for that, see useApplySetChange.
 
 export function useCreateExercise() {
     const queryClient = useQueryClient();

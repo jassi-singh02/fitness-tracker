@@ -15,7 +15,7 @@ export function draftFromSet(set: SetValues): SetDraft {
   const weight = set.weight ?? 0
   return {
     amount: String(set.reps ?? set.duration_seconds ?? ''),
-    weight: weight === 0 ? '' : String(Math.abs(weight)),
+    weight: String(Math.abs(weight)),
     direction: weight < 0 ? 'assist' : 'added',
     note: set.note ?? '',
   }
@@ -49,4 +49,42 @@ export function readDraft(exercise: Exercise, draft: SetDraft): { values: SetVal
       note: draft.note.trim() || null,
     },
   }
+}
+
+// Nothing typed counts as 0
+function signedWeight(draft: SetDraft): number {
+  const weight = parseNumber(draft.weight) ?? 0
+  return draft.direction === 'assist' ? -weight : weight
+}
+
+// Adding could leave 0.1 + 0.2 = 0.30000000000000004
+const round = (n: number) => Math.round(n * 100) / 100
+
+// Steps the weight up or down. For bodyweight, going below zero turns into assistance.
+export function stepWeight(draft: SetDraft, by: number): SetDraft {
+  const weight = round(signedWeight(draft) + by)
+  return { ...draft, weight: String(Math.abs(weight)), direction: weight < 0 ? 'assist' : 'added' }
+}
+
+export function stepAmount(draft: SetDraft, by: number): SetDraft {
+  return { ...draft, amount: String(round((parseNumber(draft.amount) ?? 0) + by)) }
+}
+
+// A weight on a bar can't reach zero, but bodyweight can go as low as you like
+export const canLowerWeight = (exercise: Exercise, draft: SetDraft, by: number) =>
+  exercise.load_type === 'bodyweight' || signedWeight(draft) - by > 0
+
+export const canLowerAmount = (draft: SetDraft, by: number) => (parseNumber(draft.amount) ?? 0) - by > 0
+
+// Phone number keyboards have no minus, so typing a number keeps the sign it had. A typed + or − changes it.
+export function typeWeight(exercise: Exercise, draft: SetDraft, text: string): SetDraft {
+  const [, sign, weight] = /^\s*([-−+]?)(.*)$/.exec(text)!
+  if (exercise.load_type !== 'bodyweight' || sign === '') return { ...draft, weight: text }
+  return { ...draft, weight, direction: sign === '+' ? 'added' : 'assist' }
+}
+
+// The sign shown in front of the number. A weight on a bar and plain bodyweight have none.
+export function signOf(exercise: Exercise, draft: SetDraft): string {
+  if (exercise.load_type !== 'bodyweight' || signedWeight(draft) === 0) return ''
+  return draft.direction === 'assist' ? '−' : '+'
 }
