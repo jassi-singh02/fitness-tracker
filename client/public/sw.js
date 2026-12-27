@@ -1,6 +1,8 @@
 // The service worker: keeps a copy of the app's own files, so it still opens with no signal.
 // It never touches API calls. Workouts always come from the server, so they can't be out of date.
-const CACHE = 'app-v1'
+const CACHE = 'app-v2'
+// Pictures the screens use that aren't in /assets
+const PICTURES = ['/supergraphic-corner.svg']
 
 // On install, save the page and the script and style files it names
 self.addEventListener('install', (event) => {
@@ -10,7 +12,7 @@ self.addEventListener('install', (event) => {
     if (!page.ok) throw new Error(`Couldn't save the app (status ${page.status})`)
     const html = await page.clone().text()
     const files = [...html.matchAll(/(?:src|href)="(\/assets\/[^"]+)"/g)].map((match) => match[1])
-    await cache.addAll(files)
+    await cache.addAll([...files, ...PICTURES])
     await cache.put('/', page)
     await self.skipWaiting()
   })())
@@ -29,7 +31,7 @@ self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET' || url.origin !== self.location.origin) return
 
   if (event.request.mode === 'navigate' && url.pathname === '/') event.respondWith(openPage(event.request))
-  else if (url.pathname.startsWith('/assets/')) event.respondWith(getAsset(event.request))
+  else if (url.pathname.startsWith('/assets/') || PICTURES.includes(url.pathname)) event.respondWith(getAsset(event.request))
 })
 
 // The page: newest version if there's a connection, the saved one if not
@@ -46,7 +48,8 @@ async function openPage(request) {
   }
 }
 
-// Files in /assets never change once built, so the saved copy is always right
+// Files in /assets never change once built, so the saved copy is always right.
+// If a picture changes, change the name in CACHE too.
 async function getAsset(request) {
   const cache = await caches.open(CACHE)
   const saved = await cache.match(request)

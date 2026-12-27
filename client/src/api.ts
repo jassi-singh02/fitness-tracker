@@ -1,4 +1,4 @@
-import type { Exercise, NewExercise, NewSet, Progress, SetEntry, SetValues, Workout, WorkoutDetail } from "./types";
+import type { Exercise, ExerciseChanges, NewExercise, NewSet, Progress, SetEntry, SetValues, Workout, WorkoutDetail } from "./types";
 import { getToken, setToken } from "./auth";
 
 // Empty in the live version, where the API is at the same address as the app
@@ -59,6 +59,9 @@ export const login = (password: string) => request<{ token: string }>("/login", 
 // Screens that shouldn't show them filter on archived_at.
 export const getExercises = () => request<Exercise[]>("/exercises?include_archived=true");
 export const createExercise = (exercise: NewExercise) => request<Exercise>("/exercises", "POST", exercise);
+export const updateExercise = (id: number, changes: ExerciseChanges) => request<Exercise>(`/exercises/${id}`, "PATCH", changes);
+// Every set ever done, newest first. They only have a workout_id, so the dates come from getWorkouts.
+export const getExerciseSets = (exerciseId: number) => request<SetEntry[]>(`/exercises/${exerciseId}/sets`);
 export const getProgress = (exerciseId: number) => request<Progress>(`/exercises/${exerciseId}/progress`);
 
 // --- Workouts ---

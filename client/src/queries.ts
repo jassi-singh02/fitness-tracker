@@ -1,17 +1,17 @@
 // All server data lives in TanStack Query's cache, and every screen reads it through these hooks.
 //
 // Each piece of data has a key:
-//   ["exercises"]         every exercise, archived ones included
-//   ["workouts"]          the list of workouts
-//   ["workouts", id]      one workout with its sets and label
-//   ["progress", id]      one exercise's progress line
+//   ["exercises"]               every exercise with its last sets, archived ones included
+//   ["exercises", id, "sets"]   every set of one exercise
+//   ["workouts"]                the list of workouts
+//   ["workouts", id]            one workout with its sets
 //
 // After a change, we "invalidate" the keys it affects. Anything on screen under those keys
 // re-fetches right away, and the rest re-fetches when it's next opened.
 import { QueryClient, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import * as api from "./api";
 import { setToken } from "./auth";
-import type { NewSet, SetValues } from "./types";
+import type { ExerciseChanges, NewSet, SetEntry, SetValues, WorkoutDetail } from "./types";
 
 export function createQueryClient() {
     return new QueryClient({
@@ -40,8 +40,8 @@ export const useWorkouts = () => useQuery({ queryKey: ["workouts"], queryFn: api
 export const useWorkout = (id: number) =>
     useQuery({ queryKey: ["workouts", id], queryFn: () => api.getWorkout(id) });
 
-export const useProgress = (exerciseId: number) =>
-    useQuery({ queryKey: ["progress", exerciseId], queryFn: () => api.getProgress(exerciseId) });
+export const useExerciseSets = (exerciseId: number) =>
+    useQuery({ queryKey: ["exercises", exerciseId, "sets"], queryFn: () => api.getExerciseSets(exerciseId) });
 
 // --- Changing ---
 // Returning the invalidate promise keeps the button in its "saving" state until the new data has arrived.
@@ -51,6 +51,18 @@ export function useCreateExercise() {
     return useMutation({
         mutationFn: api.createExercise,
         onSuccess: () => queryClient.invalidateQueries({ queryKey: ["exercises"] }),
+    });
+}
+
+export function useUpdateExercise(id: number) {
+    const queryClient = useQueryClient();
+    return useMutation({
+        mutationFn: (changes: ExerciseChanges) => api.updateExercise(id, changes),
+        // Its name and muscles also show up in the list of workouts
+        onSuccess: () => Promise.all([
+            queryClient.invalidateQueries({ queryKey: ["exercises"] }),
+            queryClient.invalidateQueries({ queryKey: ["workouts"] }),
+        ]),
     });
 }
 
@@ -69,32 +81,44 @@ export function useDeleteWorkout() {
         onSuccess: () => Promise.all([
             // exact: only the list. The deleted workout is still on screen, and re-fetching it would 404.
             queryClient.invalidateQueries({ queryKey: ["workouts"], exact: true }),
-            queryClient.invalidateQueries({ queryKey: ["progress"] }),
+            queryClient.invalidateQueries({ queryKey: ["exercises"] }),
         ]),
     });
 }
 
-// Any change to a set can change the workout's sets and label, the workout list, and progress.
+// The API answers with the saved set, so put it on screen right away instead of waiting for a re-fetch.
+// Then re-fetch everything a set can change: the workout's name, the list, and each exercise's history.
 // ["workouts"] also covers ["workouts", id], because keys match by how they start.
-function useRefetchAfterSetChange() {
+function useApplySetChange() {
     const queryClient = useQueryClient();
-    return () => Promise.all([
-        queryClient.invalidateQueries({ queryKey: ["workouts"] }),
-        queryClient.invalidateQueries({ queryKey: ["progress"] }),
-    ]);
+    return (workoutId: number, change: (sets: SetEntry[]) => SetEntry[]) => {
+        queryClient.setQueryData<WorkoutDetail>(["workouts", workoutId], (workout) =>
+            workout && { ...workout, sets: change(workout.sets) });
+        void queryClient.invalidateQueries({ queryKey: ["workouts"] });
+        void queryClient.invalidateQueries({ queryKey: ["exercises"] });
+    };
 }
 
 export function useLogSets(workoutId: number) {
-    const refetch = useRefetchAfterSetChange();
-    return useMutation({ mutationFn: (sets: NewSet[]) => api.logSets(workoutId, sets), onSuccess: refetch });
+    const apply = useApplySetChange();
+    return useMutation({
+        mutationFn: (sets: NewSet[]) => api.logSets(workoutId, sets),
+        onSuccess: (saved) => apply(workoutId, (sets) => [...sets, ...saved]),
+    });
 }
 
 export function useUpdateSet(setId: number) {
-    const refetch = useRefetchAfterSetChange();
-    return useMutation({ mutationFn: (values: SetValues) => api.updateSet(setId, values), onSuccess: refetch });
+    const apply = useApplySetChange();
+    return useMutation({
+        mutationFn: (values: SetValues) => api.updateSet(setId, values),
+        onSuccess: (saved) => apply(saved.workout_id, (sets) => sets.map((set) => (set.id === saved.id ? saved : set))),
+    });
 }
 
-export function useDeleteSet(setId: number) {
-    const refetch = useRefetchAfterSetChange();
-    return useMutation({ mutationFn: () => api.deleteSet(setId), onSuccess: refetch });
+export function useDeleteSet() {
+    const apply = useApplySetChange();
+    return useMutation({
+        mutationFn: api.deleteSet,
+        onSuccess: (deleted) => apply(deleted.workout_id, (sets) => sets.filter((set) => set.id !== deleted.id)),
+    });
 }

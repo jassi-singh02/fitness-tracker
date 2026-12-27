@@ -6,10 +6,15 @@ export type Exercise = {
     load_type: "external" | "bodyweight";
     measured_by: "reps" | "time";
     archived_at: string | null;
+    last_performed_on: string | null;               // null means never done
+    last_sets: SetEntry[];                          // from that day, in the order they were done
 }
 
 // What the client sends to create an exercise
 export type NewExercise = Pick<Exercise, "name" | "muscle_group" | "secondary_muscle_groups" | "load_type" | "measured_by">
+
+// What can change later. load_type can't, and measured_by only while the exercise has no sets.
+export type ExerciseChanges = Partial<Omit<NewExercise, "load_type">>
 
 // One set. weight is in lb: negative means assisted, 0 means bodyweight only.
 // Exactly one of reps / duration_seconds is filled.
@@ -34,6 +39,7 @@ export type Workout = {
     notes: string | null;
     muscle_groups: { name: string; sets: number }[]; // most sets first
     label: string | null;                           // "Chest & Triceps", null means nothing to name yet
+    exercises: string[];                            // names, in the order they were started
 }
 
 export type WorkoutDetail = Workout & { sets: SetEntry[] }

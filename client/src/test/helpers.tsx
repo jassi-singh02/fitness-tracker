@@ -54,19 +54,19 @@ export function openApp(path: string, token: string | null = 'test-token') {
 
 export const bench: Exercise = {
   id: 1, name: 'Bench Press', muscle_group: 'Chest', secondary_muscle_groups: ['Triceps'],
-  load_type: 'external', measured_by: 'reps', archived_at: null,
+  load_type: 'external', measured_by: 'reps', archived_at: null, last_performed_on: null, last_sets: [],
 }
 export const pullup: Exercise = {
   id: 2, name: 'Pull-up', muscle_group: 'Lats', secondary_muscle_groups: [],
-  load_type: 'bodyweight', measured_by: 'reps', archived_at: null,
+  load_type: 'bodyweight', measured_by: 'reps', archived_at: null, last_performed_on: null, last_sets: [],
 }
 export const plank: Exercise = {
   id: 3, name: 'Plank', muscle_group: 'Abs', secondary_muscle_groups: [],
-  load_type: 'bodyweight', measured_by: 'time', archived_at: null,
+  load_type: 'bodyweight', measured_by: 'time', archived_at: null, last_performed_on: null, last_sets: [],
 }
 export const oldPress: Exercise = {
   id: 4, name: 'Old Press', muscle_group: 'Chest', secondary_muscle_groups: [],
-  load_type: 'external', measured_by: 'reps', archived_at: '2026-11-23',
+  load_type: 'external', measured_by: 'reps', archived_at: '2026-11-23', last_performed_on: null, last_sets: [],
 }
 
 export const makeSet = (values: Partial<SetEntry>): SetEntry => ({
@@ -74,5 +74,5 @@ export const makeSet = (values: Partial<SetEntry>): SetEntry => ({
 })
 
 export const makeWorkout = (values: Partial<WorkoutDetail>): WorkoutDetail => ({
-  id: 12, performed_on: '2026-12-01', notes: null, muscle_groups: [], label: null, sets: [], ...values,
+  id: 12, performed_on: '2026-12-01', notes: null, muscle_groups: [], label: null, exercises: [], sets: [], ...values,
 })

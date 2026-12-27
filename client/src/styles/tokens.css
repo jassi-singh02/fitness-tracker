@@ -1,0 +1,52 @@
+/* Supergraphic design tokens. Components use these names, never raw hex values. */
+:root {
+  /* Surfaces and text */
+  --ground: #ffffff;
+  --panel: #f2eff3;        /* stepper tracks, secondary buttons, dividers, inputs */
+  --ink: #33143a;          /* all main text, and selected pills */
+  --soft: #6b5670;         /* units, dates, secondary lines */
+
+  /* Action */
+  --action: #f47a20;       /* the one main button on a screen */
+  --on-action: #33143a;    /* text on it. White on this orange is too faint. */
+  --orange-text: #a84a00;  /* orange text on white, such as "Add set" */
+
+  /* Error */
+  --error: #b3261e;
+
+  /* Set colors. Exercise 1 in a workout uses 1, exercise 2 uses 2, and so on. Wrap after 5. */
+  --set-1: #f47a20;  --on-set-1: #33143a;
+  --set-2: #d42c61;  --on-set-2: #ffffff;
+  --set-3: #7b2a66;  --on-set-3: #ffffff;
+  --set-4: #25a39c;  --on-set-4: #0b0b0b;
+  --set-5: #f6b73c;  --on-set-5: #33143a;
+
+  /* Type */
+  --font-display: 'Unbounded Variable', 'Arial Black', sans-serif;
+  --font-body: 'Outfit Variable', system-ui, sans-serif;
+
+  --text-title: 700 29px/1.2 var(--font-display);        /* screen titles, tracking -0.055em */
+  --text-title-exercise: 700 25px/1.25 var(--font-display); /* Add set title, tracking -0.05em */
+  --text-stat: 700 44px/1 var(--font-display);           /* stepper numbers, tracking -0.055em */
+  --text-weight: 700 22px/1.25 var(--font-display);      /* weight in a set line, tracking -0.05em */
+  --text-button: 700 19px/1.25 var(--font-display);      /* main button, tracking -0.04em */
+  --text-row-title: 600 21px/1.25 var(--font-body);      /* list rows */
+  --text-heading: 600 20px/1.25 var(--font-body);        /* exercise names */
+  --text-set: 700 19px/42px var(--font-body);            /* number inside a set circle */
+  --text-body: 500 17px/1.25 var(--font-body);
+  --text-small: 500 16px/1.25 var(--font-body);
+
+  /* Space */
+  --page-x: 20px;
+  --gap-set: 6px;
+  --gap-control: 10px;
+
+  /* Shape and size */
+  --radius-pill: 999px;
+  --radius-field: 20px;
+  --divider: 2px solid var(--panel);
+  --size-touch: 44px;
+  --size-set: 42px;
+  --size-step: 76px;
+  --page-max: 480px;
+}

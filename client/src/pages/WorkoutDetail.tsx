@@ -1,103 +1,111 @@
 import { useState } from 'react'
-import { Link, useNavigate, useParams } from 'react-router'
-import { SetForm } from '../components/SetForm'
-import { SetRow } from '../components/SetRow'
-import { formatDate, plural } from '../format'
+import { useNavigate, useParams, useSearchParams } from 'react-router'
+import { Button, ButtonLink } from '../components/Button'
+import { Confirm } from '../components/Confirm'
+import { Screen } from '../components/Screen'
+import { ScreenHeader } from '../components/ScreenHeader'
+import { SetLines } from '../components/SetLine'
+import { Empty, ErrorState, Loading } from '../components/States'
+import { explain, hasStatus } from '../errors'
+import { dayOrToday, plural, today } from '../format'
 import { useDeleteWorkout, useExercises, useWorkout } from '../queries'
-import type { SetEntry, WorkoutDetail as Workout } from '../types'
+import { groupByExercise, workoutName } from '../workoutMath'
 
+const BACK = { to: '/workouts', label: 'All workouts' }
+
+// What was done in one workout, and nothing else
 export function WorkoutDetail() {
   const id = Number(useParams().id)
   const workout = useWorkout(id)
   const exercises = useExercises()
-
-  if (workout.isPending || exercises.isPending) return <p>Loading...</p>
+  const [search, setSearch] = useSearchParams()
+  const [asking, setAsking] = useState(false)
 
   // Only when there's nothing to show. If a later re-fetch fails, keep the workout on screen.
   if (!workout.data || !exercises.data) {
+    const error = workout.error ?? exercises.error
     return (
-      <>
-        <p className="error" role="alert">{(workout.error ?? exercises.error)?.message}</p>
-        <Link to="/workouts">Back to workouts</Link>
-      </>
+      <Screen header={<ScreenHeader back={BACK} title={error ? 'Workout' : undefined} />}>
+        {!error && <Loading rows={5} />}
+        {error && (hasStatus(error, 404)
+          ? <ErrorState message="This workout doesn't exist anymore." />
+          : <ErrorState message={explain(error)} onRetry={() => { void workout.refetch(); void exercises.refetch() }} />)}
+      </Screen>
     )
   }
 
-  const { performed_on, label, notes, sets } = workout.data
-  const date = formatDate(performed_on)
+  const { performed_on, muscle_groups, notes, sets } = workout.data
+  const isToday = performed_on === today()
+  // Today's workout is always open. An older one opens with Edit, which is in the address so coming back keeps it.
+  const editing = isToday || search.has('edit')
+  // Counted from the sets, because those are on screen before the API has worked out the groups again
+  const name = sets.length === 0 ? 'New workout' : workoutName(muscle_groups)
 
   return (
-    <>
-      <header>
-        {/* The label comes from the API and updates after every set. Until then it's just the date. */}
-        <h1 aria-live="polite">{label ?? date}</h1>
-        {label && <p className="soft">{date}</p>}
-        {notes && <p>{notes}</p>}
-      </header>
+    <Screen
+      header={
+        <>
+          <ScreenHeader
+            back={BACK}
+            title={name}
+            subtitle={`${dayOrToday(performed_on)}, ${plural(sets.length, 'set')}`}
+            action={isToday
+              ? <ButtonLink look="plain" to="/workouts" replace>Finish</ButtonLink>
+              : <Button look="plain" onClick={() => setSearch(editing ? {} : { edit: '1' }, { replace: true })}>{editing ? 'Done' : 'Edit'}</Button>}
+          />
+          {notes && <p className="workout-notes">{notes}</p>}
+        </>
+      }
+      bottom={asking
+        ? <DeleteWorkout id={id} setCount={sets.length} day={dayOrToday(performed_on)} onCancel={() => setAsking(false)} />
+        : editing && <ButtonLink large to={`/workouts/${id}/add`}>Add exercise</ButtonLink>}
+    >
+      {sets.length === 0 && (
+        <Empty>{editing ? 'Add your first exercise and it will show up here.' : 'No sets in this workout. Tap Edit to add some.'}</Empty>
+      )}
 
-      <SetForm
-        key={id}
-        workoutId={id}
-        exercises={exercises.data.filter((e) => e.archived_at === null)}
-        lastSet={sets.at(-1)}
-      />
-
-      {groupByExercise(sets).map(([exerciseId, exerciseSets]) => {
+      {groupByExercise(sets).map(([exerciseId, own], index) => {
         const exercise = exercises.data.find((e) => e.id === exerciseId)
         // Only missing for a moment, if the exercise was just added somewhere else
         if (!exercise) return null
         return (
-          <section key={exerciseId} aria-label={exercise.name}>
-            <h2>{exercise.name}</h2>
-            <ol className="list">
-              {exerciseSets.map((set, index) => <SetRow key={set.id} number={index + 1} set={set} exercise={exercise} />)}
-            </ol>
+          <section className="exercise" key={exerciseId} aria-label={exercise.name}>
+            <div className="exercise-heading">
+              <h2>{exercise.name}</h2>
+              {/* The API refuses new sets for an archived exercise */}
+              {editing && exercise.archived_at === null && (
+                <ButtonLink look="orange-text" to={`/workouts/${id}/exercises/${exerciseId}`} aria-label={`Add set of ${exercise.name}`}>
+                  Add set
+                </ButtonLink>
+              )}
+            </div>
+            <SetLines exercise={exercise} sets={own} colorIndex={index} editable />
           </section>
         )
       })}
 
-      <DeleteWorkout workout={workout.data} />
-    </>
+      {editing && !asking && (
+        <div className="page-end">
+          <Button look="plain" danger onClick={() => setAsking(true)}>Delete workout</Button>
+        </div>
+      )}
+    </Screen>
   )
 }
 
-// Keeps exercises in the order they were first done. Going back and forth between two still gives two groups.
-function groupByExercise(sets: SetEntry[]): [number, SetEntry[]][] {
-  const groups = new Map<number, SetEntry[]>()
-  for (const set of sets) {
-    groups.set(set.exercise_id, [...(groups.get(set.exercise_id) ?? []), set])
-  }
-  return [...groups]
-}
-
 // Asks first, because this also deletes every set and there's no undo
-function DeleteWorkout({ workout }: { workout: Workout }) {
-  const [asking, setAsking] = useState(false)
+function DeleteWorkout({ id, setCount, day, onCancel }: { id: number; setCount: number; day: string; onCancel: () => void }) {
   const deleteWorkout = useDeleteWorkout()
   const navigate = useNavigate()
-
-  if (!asking) {
-    return <button className="quiet danger" onClick={() => setAsking(true)}>Delete workout</button>
-  }
+  const which = day === 'Today' ? "today's workout" : `the workout from ${day}`
   return (
-    <div className="card" role="group" aria-label="Delete workout">
-      <p>
-        {workout.sets.length > 0
-          ? `Delete this workout and its ${plural(workout.sets.length, 'set')}? This can't be undone.`
-          : "Delete this workout? This can't be undone."}
-      </p>
-      {deleteWorkout.isError && <p className="error" role="alert">{deleteWorkout.error.message}</p>}
-      <div className="row">
-        <button onClick={() => setAsking(false)}>Keep it</button>
-        <button
-          className="danger"
-          disabled={deleteWorkout.isPending}
-          // replace, so the back button doesn't return to a workout that's gone
-          onClick={() => deleteWorkout.mutate(workout.id, { onSuccess: () => navigate('/workouts', { replace: true }) })}
-        >
-          Delete
-        </button>
-      </div>
-    </div>
+    <Confirm
+      question={`Delete ${which}${setCount > 0 ? ` and its ${plural(setCount, 'set')}` : ''}? This can't be undone.`}
+      error={deleteWorkout.isError ? explain(deleteWorkout.error) : undefined}
+      busy={deleteWorkout.isPending}
+      // replace, so the back button doesn't return to a workout that's gone
+      onDelete={() => deleteWorkout.mutate(id, { onSuccess: () => navigate('/workouts', { replace: true }) })}
+      onCancel={onCancel}
+    />
   )
 }
