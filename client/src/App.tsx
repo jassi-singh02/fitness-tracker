@@ -3,10 +3,12 @@ import { HashRouter, Navigate, Route, Routes, useLocation, useNavigationType } f
 import { useIsLoggedIn } from './auth'
 import { AddExercise } from './pages/AddExercise'
 import { AddSet } from './pages/AddSet'
+import { EditExercise } from './pages/EditExercise'
 import { EditSet } from './pages/EditSet'
 import { ExerciseDetail } from './pages/ExerciseDetail'
 import { ExerciseList } from './pages/ExerciseList'
 import { Login } from './pages/Login'
+import { NewExercise } from './pages/NewExercise'
 import { NewWorkout } from './pages/NewWorkout'
 import { ProgressPage } from './pages/ProgressPage'
 import { WorkoutDetail } from './pages/WorkoutDetail'
@@ -38,8 +40,11 @@ function App() {
         <Route path="/workouts/:id/add" element={<AddExercise />} />
         <Route path="/workouts/:id/exercises/:exerciseId" element={<AddSet />} />
         <Route path="/workouts/:id/sets/:setId" element={<EditSet />} />
+        <Route path="/workouts/:id/new-exercise" element={<NewExercise />} />
         <Route path="/exercises" element={<ExerciseList />} />
+        <Route path="/exercises/new" element={<NewExercise />} />
         <Route path="/exercises/:exerciseId" element={<ExerciseDetail />} />
+        <Route path="/exercises/:exerciseId/edit" element={<EditExercise />} />
         <Route path="/progress" element={<ProgressPage />} />
         <Route path="/progress/:exerciseId" element={<ProgressPage />} />
         <Route path="*" element={<Navigate to="/workouts" replace />} />
