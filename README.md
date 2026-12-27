@@ -24,13 +24,13 @@ I built the rest with [Claude Code](https://claude.com/claude-code), following t
 
 **Frontend**
 
-- Built for one hand on a phone, in light and dark mode
-- Log sets with quick entry (3 × 8 @ 235) or a "same again" button, and fix mistakes by tapping a set
+- Built for one hand on a phone
+- Log sets one tap at a time, starting from what you did last time, and fix mistakes by tapping a set
 - Create exercises, with a warning if a similar one exists
-- See each exercise's progress as a chart
+- See each exercise's progress as a chart, with every past session below it
 - Behind a password, and installs on a phone's home screen like an app. It opens without a signal, but needs one to load or save workouts.
 
-**Next:** showing last time's numbers while I log, a full history for each exercise, and better charts. The full plan is in [ROADMAP.md](ROADMAP.md).
+The full plan is in [ROADMAP.md](ROADMAP.md).
 
 ## Built with
 
