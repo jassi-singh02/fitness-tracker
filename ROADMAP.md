@@ -1,6 +1,6 @@
 # Fitness Tracker Roadmap
 
-Updated Dec 25, 2026.
+Updated Dec 28, 2026.
 
 ## What this is for
 
@@ -18,7 +18,7 @@ If a feature doesn't make one of those three better, it goes in Later.
 - `[ ]` is still to do.
 - If this doc and the code disagree, ask before changing either one.
 
-**Where things stand:** the backend (Python, FastAPI, Postgres) and the frontend (React) are built, and the app is live on Railway behind a login. Tracking works. Looking back and charts are basic: there's no screen for an exercise's full history, and each exercise has one chart.
+**Where things stand:** the backend (Python, FastAPI, Postgres) and the frontend (React) are built, and the app is live on Railway behind a login. Tracking works, and so does looking back at any workout or exercise. The redesign, live since Dec 27, 2026, also built about half of Phases 8 and 9. Each exercise still has one chart.
 
 **Next step:** log real workouts on the live version for a week (Phase 7), then use what I learn to order Phase 8.
 
@@ -46,38 +46,41 @@ Phases 8–10 need no new tables or columns, so they can't put logged workouts a
   - [x] Try it on my local database first, and compare a few days with the notes
   - [x] Back up the live database, then run it there once. Running it twice must not add the workouts twice.
 - [ ] Log real workouts on the live version for a week, and write down everything that's slow or annoying. Use that list to reorder Phase 8.
-- [ ] README: data model diagram, the 1RM decision, live link, `/docs` screenshot, progress chart screenshot
+- [x] README: data model diagram
+- [ ] README: live link, `/docs` screenshot, progress chart screenshot
 
 ## Phase 8: Faster logging
 
-- [ ] **Show last time.** Picking an exercise shows its sets from the previous workout, like "Dec 18: 165 × 6, 165 × 6". Today the form goes blank.
-- [ ] **Start from last time.** Fill in that weight and those reps, ready to adjust.
-- [ ] **Continue today's workout.** If today already has one, offer to open it. Today, Start workout always makes a new one.
-- [ ] **Find exercises faster.** Recently used first, plus search, instead of one long A–Z dropdown.
-- [ ] **Fix an exercise.** A screen to rename it, change its muscles, and archive or unarchive it. The API already does this.
+- [x] **Show last time.** Logging an exercise shows its sets from the previous workout.
+- [x] **Start from last time.** The first set starts at last time's weight and reps, ready to adjust.
+- [x] **Continue today's workout.** If today already has one, the main button opens it instead of starting another.
+- [x] **Recently used first.** Adding an exercise to a workout lists the ones I did lately at the top.
+- [ ] **Search while adding an exercise.** The Exercises tab has search, but the list inside a workout doesn't.
+- [x] **Edit an exercise.** Rename it and change its muscles.
+- [ ] **Archive an exercise.** Archive and unarchive it from the app. The API already does this.
 - [ ] **Fix a workout.** Edit its date and notes. The API already does this too.
-
-Backend: `GET /exercises/{id}/sets` returns every set but not its date. Add `performed_on` to each one. Phase 9 needs it as well.
 
 ## Phase 9: History
 
-- [ ] **Exercise page.** Tapping an exercise shows its chart, then every set I've done, grouped by day, with notes. Today it lists only the best result per workout.
-- [ ] **Find a workout.** Group the workout list by month, and filter it by main muscle group.
+- [x] **Exercise page.** Tapping an exercise shows its chart, then every set I've done, grouped by day, with notes.
+- [x] **Workouts by month.** The workout list is grouped by month.
+- [ ] **Filter workouts** by main muscle group.
 - [ ] **What haven't I trained lately?** Each main muscle group with the days since I last trained it. This was one of the reasons for building the app.
 
-Backend: the muscle group screen can be worked out from `GET /workouts`, which already sends dates and `muscle_groups`.
+Backend: nothing to add. Both can be worked out from `GET /workouts`, which already sends dates and `muscle_groups`.
 
 ## Phase 10: Better charts
 
-- [ ] **Bodyweight reps.** Going from 5 to 12 pull-ups at the same weight is a flat line today, because only added weight is charted. Add a chart of best reps.
-- [ ] **Time range.** 3 months, 1 year or all.
+- [x] **Bodyweight reps.** The chart shows the most reps in one set, so going from 5 to 12 pull-ups is a rising line.
+- [ ] **Added weight on bodyweight moves.** That chart ignores weight, so 8 reps with 25 lb added score lower than 12 with none. See the first question below.
+- [x] **Time range.** 3 months, 6 months, 1 year or all.
 - [ ] **Personal records.** Mark them on the chart, and say so when a set I just logged is one.
 - [ ] **More than one view for weighted lifts.** Estimated 1RM stays the default. Add heaviest weight and total volume (weight × reps, added up per workout).
 - [ ] **Weekly sets per muscle group.** Shows whether my training is balanced and consistent.
 
 Design questions, to answer before building:
 
-- **Bodyweight reps:** a set of 8 with 25 lb added and a set of 12 with none aren't comparable. Chart reps at one chosen weight, or only unweighted sets?
+- **Bodyweight reps:** a set of 8 with 25 lb added and a set of 12 with none aren't comparable. Keep charting reps at any weight, or chart reps at one chosen weight, or only unweighted sets?
 - **Records:** does a rough estimate (more than 10 reps) count as a 1RM record?
 - **Weekly sets:** do secondary muscles count? The workout label ignores them.
 
@@ -251,8 +254,21 @@ Label rule: a main group is named only if it has **at least 25% of the day's set
 | Exercise | Progress metric |
 | --- | --- |
 | Reps, `external` | e1RM (Epley); a 1-rep set uses its weight as-is |
-| Reps, `bodyweight` | best added load per workout (assists count up toward 0) |
+| Reps, `bodyweight` | the app charts most reps in one set, whatever the weight; the API's `/progress` route returns best added load per workout (assists count up toward 0) |
 | Time | longest hold per workout |
+
+The app works these out itself, in `client/src/workoutMath.ts`. It doesn't call `GET /exercises/{id}/progress`, so a change to the 1RM formula has to be made there and in `server/progress.py`.
+
+### Railway setup
+
+One Railway service runs the whole app: the `Dockerfile` builds the frontend, and the API serves it. To set it up again:
+
+1. Create a Railway project with a PostgreSQL database and a service that uses this repo.
+2. Set three variables on the service: `DATABASE_URL` to `${{Postgres.DATABASE_URL}}`, and `APP_PASSWORD_HASH` and `JWT_SECRET` from `python make_password.py`, without the quotes around them. Use different values from the local ones.
+3. Set the healthcheck path to `/health`, so a version that can't start never replaces one that works. Then generate a domain.
+4. Open it on the phone. On an iPhone, tap Share, then Add to Home Screen. On Android, use Install app in Chrome's menu.
+
+A login lasts 30 days. To change that, set `LOGIN_DAYS`. To log out every device, change `JWT_SECRET`.
 
 ### Request models (what the client sends)
 
