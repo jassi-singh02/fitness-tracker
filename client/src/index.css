@@ -1,111 +1,1043 @@
+/* The colors, fonts and sizes all come from styles/tokens.css. The rules are in design/DESIGN.md. */
 :root {
-  --text: #6b6375;
-  --text-h: #08060d;
-  --bg: #fff;
-  --border: #e5e4e7;
-  --code-bg: #f4f3ec;
-  --accent: #aa3bff;
-  --accent-bg: rgba(170, 59, 255, 0.1);
-  --accent-border: rgba(170, 59, 255, 0.5);
-  --social-bg: rgba(244, 243, 236, 0.5);
-  --shadow:
-    rgba(0, 0, 0, 0.1) 0 10px 15px -3px, rgba(0, 0, 0, 0.05) 0 4px 6px -2px;
-
-  --sans: system-ui, 'Segoe UI', Roboto, sans-serif;
-  --heading: system-ui, 'Segoe UI', Roboto, sans-serif;
-  --mono: ui-monospace, Consolas, monospace;
-
-  font: 18px/145% var(--sans);
-  letter-spacing: 0.18px;
-  color-scheme: light dark;
-  color: var(--text);
-  background: var(--bg);
-  font-synthesis: none;
-  text-rendering: optimizeLegibility;
+  color-scheme: light;
+  color: var(--ink);
+  background: var(--ground);
+  -webkit-text-size-adjust: 100%;
   -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
-
-  @media (max-width: 1024px) {
-    font-size: 16px;
-  }
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --text: #9ca3af;
-    --text-h: #f3f4f6;
-    --bg: #16171d;
-    --border: #2e303a;
-    --code-bg: #1f2028;
-    --accent: #c084fc;
-    --accent-bg: rgba(192, 132, 252, 0.15);
-    --accent-border: rgba(192, 132, 252, 0.5);
-    --social-bg: rgba(47, 48, 58, 0.5);
-    --shadow:
-      rgba(0, 0, 0, 0.4) 0 10px 15px -3px, rgba(0, 0, 0, 0.25) 0 4px 6px -2px;
-  }
-
-  #social .button-icon {
-    filter: invert(1) brightness(2);
-  }
-}
-
-#root {
-  width: 1126px;
-  max-width: 100%;
-  margin: 0 auto;
-  text-align: center;
-  border-inline: 1px solid var(--border);
-  min-height: 100svh;
-  display: flex;
-  flex-direction: column;
+*,
+*::before,
+*::after {
   box-sizing: border-box;
 }
 
 body {
   margin: 0;
+  font: var(--text-body);
 }
 
 h1,
-h2 {
-  font-family: var(--heading);
-  font-weight: 500;
-  color: var(--text-h);
+h2,
+p,
+ul,
+ol {
+  margin: 0;
+  padding: 0;
+  font: inherit;
+}
+
+ul,
+ol {
+  list-style: none;
+}
+
+a {
+  color: inherit;
+}
+
+button,
+input,
+select {
+  margin: 0;
+  font: inherit;
+  letter-spacing: inherit;
+  color: inherit;
+}
+
+button,
+a,
+label,
+summary {
+  touch-action: manipulation; /* no double-tap zoom when tapping quickly */
+  -webkit-tap-highlight-color: transparent;
+}
+
+button {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  cursor: pointer;
+}
+
+button:disabled {
+  cursor: default;
+}
+
+:focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: 2px;
+}
+
+.soft {
+  color: var(--soft);
+}
+
+.error {
+  color: var(--error);
+  font-weight: 600;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* --- The frame of every screen --- */
+
+.screen {
+  position: relative;
+  max-width: var(--page-max);
+  min-height: 100dvh;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+}
+
+main {
+  flex: 1;
+  min-width: 0;
+}
+
+.bottom {
+  position: sticky;
+  z-index: 1;
+  bottom: 0;
+  background: var(--ground);
+}
+
+.bottom-controls {
+  padding: 12px var(--page-x) max(28px, env(safe-area-inset-bottom));
+}
+
+.bottom-controls.above-tabs {
+  padding-block: 14px 12px;
+}
+
+/* Too little height to keep controls in view, like a phone on its side */
+@media (max-height: 480px) {
+  .bottom {
+    position: static;
+  }
+}
+
+.tabs {
+  display: flex;
+  padding-bottom: max(8px, env(safe-area-inset-bottom));
+}
+
+.tabs a {
+  flex: 1;
+  height: 52px;
+  display: grid;
+  place-items: center;
+  color: var(--soft);
+  text-decoration: none;
+}
+
+.tabs a.active {
+  color: var(--ink);
+  font-weight: 700;
+}
+
+.tabs a:focus-visible,
+.list-row:focus-visible {
+  outline-offset: -4px;
+}
+
+/* --- Header --- */
+
+.header {
+  padding: calc(12px + env(safe-area-inset-top)) var(--page-x) 14px;
+}
+
+.header.with-back {
+  padding-top: env(safe-area-inset-top);
+}
+
+.header-bar {
+  height: 48px;
+  margin-left: -12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.back {
+  width: var(--size-touch);
+  height: 48px;
+  display: grid;
+  place-items: center;
+}
+
+.back svg,
+.icon {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 
 h1 {
-  font-size: 56px;
-  letter-spacing: -1.68px;
-  margin: 32px 0;
-  @media (max-width: 1024px) {
-    font-size: 36px;
-    margin: 20px 0;
+  font: var(--text-title);
+  letter-spacing: -0.055em;
+  overflow-wrap: break-word;
+}
+
+h1.exercise-title {
+  font: var(--text-title-exercise);
+  letter-spacing: -0.05em;
+}
+
+.header .soft {
+  padding-top: 4px;
+}
+
+/* The stripes end 126px down, so the header is tall enough to keep every row below them */
+.striped .header {
+  min-height: 136px;
+  padding-bottom: 20px;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+}
+
+.stripes {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 159px;
+}
+
+/* On the narrowest phones they'd reach the title */
+@media (max-width: 374px) {
+  .stripes {
+    width: 118px;
   }
 }
+
+/* --- Buttons --- */
+
+.button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  text-decoration: none;
+  font-weight: 600;
+}
+
+.button.main {
+  width: 100%;
+  min-height: 64px;
+  padding: 0 20px;
+  border-radius: 38px;
+  background: var(--action);
+  color: var(--on-action);
+  font: var(--text-button);
+  letter-spacing: -0.04em;
+}
+
+.button.main.large {
+  min-height: 76px;
+}
+
+.button.main:disabled {
+  background: var(--panel);
+  color: var(--soft);
+}
+
+.button.pale {
+  min-height: 48px;
+  padding: 0 24px;
+  border-radius: 30px;
+  background: var(--panel);
+}
+
+.button.pale.large {
+  width: 100%;
+  min-height: 60px;
+  font-size: 18px;
+}
+
+.button.pale:disabled {
+  color: var(--soft);
+}
+
+.button.plain,
+.button.orange-text {
+  flex: none;
+  min-width: var(--size-touch);
+  min-height: var(--size-touch);
+}
+
+.button.orange-text {
+  color: var(--orange-text);
+}
+
+.button.danger:not(:disabled) {
+  color: var(--error);
+}
+
+.header-bar .button {
+  min-height: 48px;
+  padding-left: 16px;
+  justify-content: flex-end;
+}
+
+.confirm {
+  display: grid;
+  gap: 14px;
+}
+
+.confirm-buttons {
+  display: flex;
+  gap: var(--gap-control);
+}
+
+.confirm-buttons .button {
+  flex: 1;
+  min-height: 60px;
+}
+
+/* --- Lists --- */
+
+.list > li {
+  border-top: var(--divider);
+}
+
+.list-row {
+  min-height: 72px;
+  padding: 10px var(--page-x);
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  text-decoration: none;
+}
+
+.workouts .list-row {
+  min-height: 78px;
+}
+
+.picks .list-row {
+  min-height: 76px;
+}
+
+.list-text {
+  flex: 1;
+  min-width: 0;
+}
+
+.list-title {
+  display: block;
+  font: var(--text-row-title);
+  overflow-wrap: anywhere;
+}
+
+.list-detail {
+  display: block;
+  font: var(--text-small);
+  color: var(--soft);
+}
+
+.one-line {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* --- Sets --- */
+
+.exercise {
+  margin: 0 var(--page-x);
+  padding: 10px 0 14px;
+  border-top: var(--divider);
+}
+
+.exercise-heading {
+  min-height: var(--size-touch);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.exercise-heading .button {
+  padding-left: 20px;
+}
+
 h2 {
-  font-size: 24px;
-  line-height: 118%;
-  letter-spacing: -0.24px;
-  margin: 0 0 8px;
-  @media (max-width: 1024px) {
-    font-size: 20px;
+  font: var(--text-heading);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.set-line {
+  display: flex;
+  align-items: flex-start;
+  padding: 3px 0;
+}
+
+.set-weight {
+  flex: none;
+  min-width: 104px;
+  height: var(--size-set);
+  padding-right: 8px;
+  line-height: var(--size-set);
+  white-space: nowrap;
+}
+
+/* Leaves room for three sets and "reps" on one line */
+@media (max-width: 374px) {
+  .set-weight {
+    min-width: 88px;
   }
 }
-p {
+
+/* One bodyweight exercise widens every line on the screen, so the circles still line up */
+.screen:has(.wide) .set-weight {
+  min-width: 124px;
+}
+
+.set-weight b {
+  font: var(--text-weight);
+  line-height: inherit;
+  letter-spacing: -0.05em;
+}
+
+.set-weight.word {
+  font-size: 18px;
+  font-weight: 600;
+}
+
+.unit,
+.circles-unit {
+  color: var(--soft);
+}
+
+.unit {
+  margin-left: 2px;
+}
+
+.circles {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--gap-set);
+}
+
+.circles-unit {
+  padding-left: 8px;
+}
+
+.circle {
+  position: relative;
+  display: block;
+  min-width: var(--size-set);
+  height: var(--size-set);
+  padding: 0 4px;
+  border-radius: calc(var(--size-set) / 2);
+  background: var(--set);
+  color: var(--on-set);
+  font: var(--text-set);
+  font-variant-numeric: lining-nums tabular-nums;
+  text-align: center;
+  text-decoration: none;
+}
+
+/* A little more to tap than you can see */
+a.circle::after {
+  content: '';
+  position: absolute;
+  inset: -3px;
+}
+
+.circle.current {
+  outline: 3px solid var(--ink);
+}
+
+.circle.new {
+  animation: pop 180ms ease-out;
+}
+
+@keyframes pop {
+  from {
+    transform: scale(0.4);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .circle.new {
+    animation: none;
+  }
+}
+
+.set-note {
+  padding-top: 4px;
+  font: var(--text-small);
+  color: var(--soft);
+  overflow-wrap: anywhere;
+}
+
+/* --- Stepper --- */
+
+.stepper {
+  height: 92px;
+  padding: 8px;
+  border-radius: 46px;
+  background: var(--panel);
+  display: flex;
+  align-items: center;
+}
+
+.stepper + .stepper {
+  margin-top: var(--gap-control);
+}
+
+.stepper button {
+  flex: none;
+  width: var(--size-step);
+  height: var(--size-step);
+  border-radius: 50%;
+  background: var(--ground);
+  font-size: 36px;
+  line-height: 1;
+}
+
+.stepper button:disabled {
+  color: var(--soft);
+  background: none;
+}
+
+.stepper-value {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  white-space: nowrap;
+  cursor: text;
+}
+
+.stepper-number {
+  font: var(--text-stat);
+  letter-spacing: -0.055em;
+}
+
+.stepper-input {
+  position: relative;
+}
+
+.stepper-input > span {
+  visibility: hidden;
+  white-space: pre;
+}
+
+.stepper-input input {
+  position: absolute;
+  /* A bit wider than the number, so the cursor never pushes it sideways */
+  inset: -6px -8px;
+  width: calc(100% + 16px);
+  padding: 0;
+  border: 0;
+  border-radius: 12px;
+  background: none;
+  text-align: center;
+}
+
+.stepper-input input::placeholder {
+  color: var(--soft);
+  opacity: 1;
+}
+
+.stepper-unit {
+  padding: 18px 0 0 7px;
+}
+
+.stepper-value.long .stepper-number {
+  font-size: 32px;
+}
+
+@media (max-width: 374px) {
+  .stepper {
+    --size-step: 64px;
+    height: 80px;
+  }
+
+  .stepper-value .stepper-number {
+    font-size: 34px;
+  }
+
+  .stepper-value.long .stepper-number {
+    font-size: 24px;
+  }
+}
+
+/* --- Form fields --- */
+
+.form {
+  padding: 10px var(--page-x) 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+}
+
+.field {
+  min-width: 0;
   margin: 0;
+  padding: 0;
+  border: 0;
 }
 
-code,
-.counter {
-  font-family: var(--mono);
-  display: inline-flex;
-  border-radius: 4px;
-  color: var(--text-h);
+.field > label,
+.field > legend {
+  display: block;
+  padding: 0 0 8px;
+  font-weight: 600;
 }
 
-code {
+.field input:not([type='radio'], [type='checkbox']),
+.field select {
+  width: 100%;
+  min-width: 0;
+  height: 56px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: var(--radius-field);
+  background: var(--panel);
+  font-size: 19px;
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+/* iPhones center the date, unlike every other field */
+input[type='date']::-webkit-date-and-time-value {
+  text-align: left;
+}
+
+.field [aria-invalid='true'] {
+  box-shadow: inset 0 0 0 3px var(--error);
+}
+
+.field .error,
+.field-hint {
+  padding-top: 8px;
+}
+
+.select {
+  position: relative;
+  display: block;
+}
+
+.select select {
+  padding-right: 48px;
+  text-overflow: ellipsis;
+}
+
+.select .icon {
+  position: absolute;
+  right: 18px;
+  top: 18px;
+  pointer-events: none;
+}
+
+/* --- States --- */
+
+.bar {
+  height: 48px;
+  border-radius: var(--radius-field);
+  background: var(--panel);
+}
+
+.title-bar {
+  height: 35px;
+  width: 60%;
+}
+
+.loading {
+  padding: 14px var(--page-x);
+  display: grid;
+  gap: 32px;
+}
+
+.empty,
+.error-state {
+  padding: 0 var(--page-x) 14px;
+  color: var(--soft);
+}
+
+.error-state {
+  padding-top: 8px;
+  color: var(--ink);
+  display: grid;
+  justify-items: start;
+  gap: 16px;
+}
+
+/* --- Workout --- */
+
+.workout-notes {
+  padding: 0 var(--page-x) 14px;
+  overflow-wrap: anywhere;
+}
+
+.page-end {
+  padding: 0 var(--page-x) 14px;
+}
+
+.exercise + .page-end {
+  margin: 0 var(--page-x);
+  padding: 10px 0 14px;
+  border-top: var(--divider);
+}
+
+/* --- Add set --- */
+
+.today-sets {
+  padding: 0 var(--page-x);
+}
+
+.last-time {
+  padding-bottom: 14px;
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  color: var(--soft);
+  font-variant-numeric: lining-nums tabular-nums;
+}
+
+/* The date stays whole, a long list of sets wraps */
+.last-time > :first-child {
+  flex: none;
+}
+
+.last-time > :last-child {
+  text-align: right;
+}
+
+.set-form > .error {
+  padding-top: 14px;
+}
+
+.set-form > .button {
+  margin-top: 18px;
+}
+
+.today-sets .field {
+  padding: 10px 0 14px;
+}
+
+@media (max-width: 374px) {
+  .set-form > .button.main {
+    min-height: 64px;
+    margin-top: 12px;
+  }
+}
+
+/* --- Workouts --- */
+
+.month {
+  padding: 20px var(--page-x) 8px;
+  border-top: var(--divider);
+  font: var(--text-body);
+  color: var(--soft);
+}
+
+.month + .list > li:first-child {
+  border-top: 0;
+}
+
+.day {
+  flex: none;
+  width: 40px;
+  text-align: center;
+}
+
+.day b {
+  display: block;
+  font: var(--text-weight);
+  line-height: 1.2;
+  letter-spacing: -0.05em;
+}
+
+.day span {
+  display: block;
   font-size: 15px;
-  line-height: 135%;
-  padding: 4px 8px;
-  background: var(--code-bg);
+  color: var(--soft);
+}
+
+.bottom-controls > .error {
+  padding-bottom: 12px;
+}
+
+/* A second, quieter choice under the main button. It's 44px tall, so it needs less space around it. */
+.button.main + .button.plain {
+  width: 100%;
+  margin-bottom: -12px;
+}
+
+/* --- Pills: one is picked --- */
+
+.pill {
+  flex: none;
+  height: var(--size-touch);
+  padding: 0 18px;
+  border-radius: var(--radius-pill);
+  background: var(--panel);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.pill[aria-pressed='true'] {
+  background: var(--ink);
+  color: var(--ground);
+}
+
+/* --- Exercises --- */
+
+.search {
+  height: 52px;
+  margin: 0 var(--page-x);
+  padding: 0 18px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  border-radius: var(--radius-pill);
+  background: var(--panel);
+}
+
+.search:focus-within {
+  outline: 3px solid var(--ink);
+}
+
+.search input {
+  flex: 1;
+  min-width: 0;
+  height: 48px;
+  padding: 0;
+  border: 0;
+  outline: none;
+  background: none;
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+.search input::placeholder {
+  color: var(--soft);
+  opacity: 1;
+}
+
+.icon {
+  flex: none;
+}
+
+.filters {
+  display: flex;
+  gap: 8px;
+  padding: 12px var(--page-x) 14px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.filters::-webkit-scrollbar {
+  display: none;
+}
+
+.filters .pill:focus-visible {
+  outline-offset: -5px;
+}
+
+/* --- One exercise, and Progress --- */
+
+.stat {
+  padding: 0 var(--page-x) 4px;
+}
+
+.stat b {
+  margin-right: 7px;
+  font: var(--text-stat);
+  line-height: 1.1;
+  letter-spacing: -0.055em;
+}
+
+.chart svg {
+  display: block;
+  touch-action: pan-y; /* dragging sideways reads the chart, up and down still scrolls */
+}
+
+/* A tap focuses the chart so the arrow keys work, but only keyboard users need to see the outline */
+.chart svg:focus:not(:focus-visible) {
+  outline: none;
+}
+
+.chart svg:focus-visible {
+  outline-offset: -4px;
+}
+
+.chart-grid {
+  stroke: var(--panel);
+  stroke-width: 2;
+}
+
+.chart-line {
+  fill: none;
+  stroke: var(--set-1);
+  stroke-width: 12;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+.chart-dot {
+  fill: var(--ground);
+  stroke: var(--ink);
+  stroke-width: 4;
+}
+
+.chart-rough {
+  fill: var(--ground);
+}
+
+.chart-text {
+  font-size: 15px;
+  fill: var(--soft);
+  font-variant-numeric: lining-nums tabular-nums;
+}
+
+.chart-note {
+  padding: 8px var(--page-x) 16px;
+  font: var(--text-small);
+  color: var(--soft);
+}
+
+.ranges {
+  display: flex;
+  gap: 8px;
+  padding: 0 var(--page-x) 16px;
+}
+
+.ranges .pill {
+  flex: 1;
+  padding: 0;
+}
+
+.session-link {
+  text-decoration: none;
+  min-height: var(--size-touch);
+  display: inline-flex;
+  align-items: center;
+}
+
+/* --- Exercise form --- */
+
+.choices {
+  height: 60px;
+  padding: 6px;
+  display: flex;
+  gap: 4px;
+  border-radius: 30px;
+  background: var(--panel);
+}
+
+.choices label {
+  position: relative;
+  flex: 1;
+  display: grid;
+  place-items: center;
+  border-radius: 24px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+/* The real radio button is there for keyboards and screen readers */
+.choices input,
+.chips input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: inherit;
+}
+
+.choices label:has(:checked),
+.chips label:has(:checked) {
+  background: var(--ink);
+  color: var(--ground);
+}
+
+.choices label:has(:focus-visible),
+.chips label:has(:focus-visible) {
+  outline: 3px solid var(--ink);
+  outline-offset: 2px;
+}
+
+.choices label:has(:disabled) {
+  cursor: default;
+}
+
+.choices label:has(:disabled:not(:checked)) {
+  color: var(--soft);
+  text-decoration: line-through;
+}
+
+.field-hint {
+  font: var(--text-small);
+  color: var(--soft);
+}
+
+summary {
+  min-height: var(--size-touch);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 600;
+  cursor: pointer;
+  list-style: none;
+}
+
+summary::-webkit-details-marker {
+  display: none;
+}
+
+details[open] summary .icon {
+  transform: rotate(180deg);
+}
+
+.chips {
+  padding-top: 8px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.chips label {
+  position: relative;
+  min-height: var(--size-touch);
+  padding: 0 18px;
+  display: grid;
+  place-items: center;
+  border-radius: var(--radius-pill);
+  background: var(--panel);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+/* --- Login --- */
+
+/* This title is long enough to reach the stripes, so it sits below them */
+.login .header {
+  padding-top: calc(150px + env(safe-area-inset-top));
+}
+
+/* In place of the title on Progress, so it looks like one */
+.picker select {
+  font-family: var(--font-display);
+  font-weight: 700;
+  letter-spacing: -0.04em;
 }

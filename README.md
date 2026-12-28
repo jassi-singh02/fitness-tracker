@@ -6,28 +6,36 @@ I used to keep my workouts in a notes app. That works for writing things down, b
 
 ## Who built what
 
-I designed and built the entire backend myself: the data model, the API, the validation rules and the tests. [This commit](https://github.com/jassi-singh02/fitness-tracker/tree/a8f996dc2ebbc1a1182818ef07c698bea6609491/server) is the backend exactly as I wrote it.
+I designed the app and built the first version of the backend myself: the data model, the API for exercises, workouts and sets, the validation rules and the first tests. I also built the first screen, the exercise list. [This commit](https://github.com/jassi-singh02/fitness-tracker/tree/a8f996dc2ebbc1a1182818ef07c698bea6609491) is the code as I wrote it.
+
+I built the rest with [Claude Code](https://claude.com/claude-code), following the plan in [ROADMAP.md](ROADMAP.md): logging several sets at once, workout labels, progress tracking, stricter rules, most of the tests, and the workout and progress screens. I planned the features and made the main design choices, and Claude wrote the code.
 
 ## What works today
 
 **Backend**
 
 - Add, edit, list and delete exercises, each with a primary muscle and any secondary muscles
-- Log workouts by date, and the sets in each one
+- Log workouts by date, and several sets at once, saved all or nothing
+- Names each workout from what was trained, like "Chest & Triceps"
+- Tracks progress per exercise: estimated one-rep max, best added weight, or longest hold
 - See the full history of any exercise, newest first
 - Handles weighted, bodyweight, assisted and timed exercises. An assisted pull-up is saved as a negative weight and a weighted one as a positive, so progress stays on one line.
 - Exercises with history are archived instead of deleted, so past workouts are never lost
 
 **Frontend**
 
-- Shows the exercise list from the API. The rest is in progress.
+- Built for one hand on a phone
+- Log sets one tap at a time, starting from what you did last time, and fix mistakes by tapping a set
+- Create exercises, with a warning if a similar one exists
+- See each exercise's progress as a chart, with every past session below it
+- Behind a password, and installs on a phone's home screen like an app. It opens without a signal, but needs one to load or save workouts.
 
-**Next:** the workout logging screen, progress charts with estimated one-rep max, a login, and putting it online. The full plan is in [ROADMAP.md](ROADMAP.md).
+The full plan is in [ROADMAP.md](ROADMAP.md).
 
 ## Built with
 
 - **Backend:** Python, FastAPI, SQLModel, PostgreSQL, pytest
-- **Frontend:** React, TypeScript, Vite
+- **Frontend:** React, TypeScript, Vite, TanStack Query, React Router, Vitest
 
 ## How the data fits together
 
@@ -62,6 +70,12 @@ Create `server/.env` with your own Postgres username and password:
 DATABASE_URL=postgresql+psycopg://USER:PASSWORD@localhost:5432/fitness
 ```
 
+Choose a password for the app, and add the two lines this prints to `server/.env`. The API won't start without them.
+
+```bash
+python make_password.py
+```
+
 Then start it. The tables are created the first time it runs.
 
 ```bash
@@ -86,6 +100,17 @@ npm run dev
 
 Open `http://localhost:5173`.
 
+## Deploy it on Railway
+
+One Railway service runs the whole app: the [Dockerfile](Dockerfile) builds the frontend, and the API serves it.
+
+1. Create a Railway project with a PostgreSQL database and a service that uses this repo.
+2. Set three variables on the service: `DATABASE_URL` to `${{Postgres.DATABASE_URL}}`, and `APP_PASSWORD_HASH` and `JWT_SECRET` from `python make_password.py`, without the quotes around them. Use different values from your local ones.
+3. In the service's settings, set the healthcheck path to `/health`, so a version that can't start never replaces one that works. Then generate a domain.
+4. Open it on your phone. On an iPhone, tap Share, then Add to Home Screen. On Android, use Install app in Chrome's menu.
+
+A login lasts 30 days. To change that, set `LOGIN_DAYS`. To log out every device, change `JWT_SECRET`.
+
 ## Run the tests
 
 ```bash
@@ -94,4 +119,11 @@ source venv/bin/activate
 pytest
 ```
 
-The tests use a temporary in-memory database, so they never touch your real data.
+The backend tests use a temporary in-memory database, so they never touch your real data.
+
+```bash
+cd client
+npm test
+```
+
+The frontend tests use a fake API, so nothing needs to be running.

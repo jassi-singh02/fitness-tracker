@@ -1,4 +1,7 @@
+import pytest
+from sqlalchemy.exc import IntegrityError
 from sqlmodel import select
+from models import Exercise
 from routers.exercises import ExerciseSecondaryMuscle
 
 BENCH = {
@@ -78,7 +81,47 @@ def test_duplicate_secondaries_are_rejected(client):
     assert "duplicates" in response.json()["errors"][0]["message"]
 
 
+def test_create_duplicate_name_returns_409(client):
+    create(client)
+    response = client.post("/exercises", json={**BENCH, "name": "bench PRESS"})
+    assert response.status_code == 409
+    assert len(client.get("/exercises").json()) == 1
+
+
+def test_create_archived_name_says_to_unarchive(client):
+    create(client, archived_at="2026-11-09")
+    response = client.post("/exercises", json=BENCH)
+    assert response.status_code == 409
+    assert "archived" in response.json()["detail"]
+
+
+# The route checks first, but the index is what guarantees it
+def test_database_refuses_duplicate_names(client, session):
+    create(client)
+    session.add(Exercise(name="BENCH PRESS", muscle_group="Chest", load_type="external"))
+    with pytest.raises(IntegrityError):
+        session.commit()
+    session.rollback()
+
+
+def test_create_trims_the_name(client):
+    assert create(client, name="  Bench Press ")["name"] == "Bench Press"
+
+
+@pytest.mark.parametrize("name", ["", "   "])
+def test_blank_names_are_rejected(client, name):
+    assert client.post("/exercises", json={**BENCH, "name": name}).status_code == 422
+    created = create(client)
+    assert client.patch(f"/exercises/{created['id']}", json={"name": name}).status_code == 422
+
+
 # ---------- GET ----------
+
+def test_list_is_sorted_by_name(client):
+    for name in ["Squat", "bench press", "Deadlift"]:
+        create(client, name=name)
+    assert [e["name"] for e in client.get("/exercises").json()] == ["bench press", "Deadlift", "Squat"]
+
 
 def test_get_exercise_includes_secondaries(client):
     created = create(client)
@@ -124,6 +167,21 @@ def test_patch_one_field_leaves_everything_else(client):
     assert set(data["secondary_muscle_groups"]) == {"Front Delts", "Triceps"}
 
 
+def test_rename_to_a_taken_name_returns_409(client):
+    create(client)
+    other = create(client, name="Incline Bench Press")
+    response = client.patch(f"/exercises/{other['id']}", json={"name": "BENCH press"})
+    assert response.status_code == 409
+    assert client.get(f"/exercises/{other['id']}").json()["name"] == "Incline Bench Press"
+
+
+def test_rename_can_change_only_the_capitals(client):
+    created = create(client)
+    response = client.patch(f"/exercises/{created['id']}", json={"name": "BENCH PRESS"})
+    assert response.status_code == 200
+    assert response.json()["name"] == "BENCH PRESS"
+
+
 def test_patch_secondaries_replaces_the_list(client):
     created = create(client)
     response = client.patch(f"/exercises/{created['id']}", json={"secondary_muscle_groups": ["Triceps"]})
@@ -151,6 +209,61 @@ def test_patch_duplicate_secondaries_returns_400(client):
     assert response.status_code == 400
 
 
+# These columns can't be empty, so null has to be refused before it reaches the database
+@pytest.mark.parametrize("field", ["name", "muscle_group", "measured_by"])
+def test_patch_null_for_required_field_returns_422(client, field):
+    created = create(client)
+    response = client.patch(f"/exercises/{created['id']}", json={field: None})
+    assert response.status_code == 422
+    assert response.json()["errors"][0]["field"] == field
+    assert client.get(f"/exercises/{created['id']}").json() == created
+
+
+def test_patch_null_archived_at_unarchives(client):
+    created = create(client, archived_at="2026-11-09")
+    response = client.patch(f"/exercises/{created['id']}", json={"archived_at": None})
+    assert response.status_code == 200
+    assert response.json()["archived_at"] is None
+
+
+# Changing load_type would change what every past weight means, so PATCH doesn't have it
+def test_patch_cannot_change_load_type(client):
+    created = create(client)
+    client.patch(f"/exercises/{created['id']}", json={"load_type": "bodyweight"})
+    assert client.get(f"/exercises/{created['id']}").json()["load_type"] == "external"
+
+
+def log_bench_set(client, exercise_id):
+    workout = client.post("/workouts", json={}).json()
+    response = client.post(f"/workouts/{workout['id']}/sets",
+                           json=[{"exercise_id": exercise_id, "weight": 165, "reps": 6}])
+    assert response.status_code == 200, response.text
+
+
+def test_patch_measured_by_allowed_with_no_sets(client):
+    created = create(client)
+    response = client.patch(f"/exercises/{created['id']}", json={"measured_by": "time"})
+    assert response.status_code == 200
+    assert response.json()["measured_by"] == "time"
+
+
+def test_patch_measured_by_blocked_once_sets_exist(client):
+    created = create(client)
+    log_bench_set(client, created["id"])
+    response = client.patch(f"/exercises/{created['id']}", json={"measured_by": "time"})
+    assert response.status_code == 409
+    assert client.get(f"/exercises/{created['id']}").json()["measured_by"] == "reps"
+
+
+def test_patch_same_measured_by_is_fine_with_sets(client):
+    # A form may send every field back, so sending the value it already has isn't a change
+    created = create(client)
+    log_bench_set(client, created["id"])
+    response = client.patch(f"/exercises/{created['id']}", json={"measured_by": "reps", "name": "Flat Bench"})
+    assert response.status_code == 200
+    assert response.json()["name"] == "Flat Bench"
+
+
 def test_patch_missing_exercise_returns_404(client):
     response = client.patch("/exercises/999", json={"name": "Nope"})
     assert response.status_code == 404
@@ -173,3 +286,29 @@ def test_delete_removes_exercise_and_its_secondaries(client, session):
 def test_delete_missing_exercise_returns_404(client):
     response = client.delete("/exercises/999")
     assert response.status_code == 404
+
+
+# ----------- LAST TIME -----------
+
+def test_exercises_include_the_sets_from_their_latest_workout(client):
+    def exercise(name):
+        body = {"name": name, "muscle_group": "Chest", "load_type": "external"}
+        return client.post("/exercises", json=body).json()["id"]
+
+    def log(performed_on, exercise_id, *reps):
+        workout = client.post("/workouts", json={"performed_on": performed_on}).json()
+        sets = [{"exercise_id": exercise_id, "weight": 100, "reps": r} for r in reps]
+        assert client.post(f"/workouts/{workout['id']}/sets", json=sets).status_code == 200
+
+    bench, dips, never = exercise("Bench Press"), exercise("Dips"), exercise("Fly")
+    log("2026-12-20", bench, 6, 6, 5)
+    log("2026-12-13", bench, 8)   # logged later, but it happened earlier
+    log("2026-12-01", dips, 12)
+
+    found = {e["id"]: (e["last_performed_on"], [s["reps"] for s in e["last_sets"]]) for e in client.get("/exercises").json()}
+    assert found == {
+        bench: ("2026-12-20", [6, 6, 5]),
+        dips: ("2026-12-01", [12]),
+        never: (None, []),
+    }
+    assert client.get(f"/exercises/{bench}").json()["last_performed_on"] == "2026-12-20"

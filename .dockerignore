@@ -1,0 +1,13 @@
+# Nothing private or machine-specific goes into the image
+.git
+**/.env
+**/.DS_Store
+**/node_modules
+**/__pycache__
+**/.pytest_cache
+client/dist
+server/venv
+server/tests
+backups
+plans
+.vscode

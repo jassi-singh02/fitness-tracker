@@ -1,4 +1,5 @@
-from fastapi import APIRouter, HTTPException, Depends
+from typing import Annotated
+from fastapi import APIRouter, Body, HTTPException, Depends
 from sqlmodel import SQLModel, Field, Session, select, col
 from db import get_session
 from routers.exercises import Exercise, LoadType, MeasuredBy
@@ -37,13 +38,9 @@ def default_bodyweight(exercise: Exercise, weight: float | None) -> float | None
     return weight
     
 
-@router.post("/workouts/{workout_id}/sets", response_model=SetEntryResponse)
-def create_set(entry: SetEntryCreate, workout_id: int, session: Session = Depends(get_session)):
-
+# helper function that checks one set and turns it into a table row, without saving it yet
+def build_set(entry: SetEntryCreate, workout_id: int, session: Session) -> SetEntry:
     setExercise = session.get(Exercise, entry.exercise_id)
-
-    if session.get(Workout, workout_id) is None:
-        raise HTTPException(status_code=404, detail="Invalid ID, workout not found")
 
     if setExercise is None:
         raise HTTPException(status_code=422, detail="Invalid input, exercise not found")
@@ -51,16 +48,34 @@ def create_set(entry: SetEntryCreate, workout_id: int, session: Session = Depend
     if setExercise.archived_at is not None:
         raise HTTPException(status_code=422, detail="Exercise is archived, can't add new set")
 
-    # set validation checks for isArchived, loadType, and measuredBy
+    # set validation checks for loadType and measuredBy
     weight = default_bodyweight(setExercise, entry.weight)
     check_exercise_fields(setExercise, weight, entry.reps, entry.duration_seconds)
 
-    # add it to the database after validating it as an entry
-    newEntry = SetEntry.model_validate(entry, update={"workout_id": workout_id, "weight": weight})
-    session.add(newEntry)
+    return SetEntry.model_validate(entry, update={"workout_id": workout_id, "weight": weight})
+
+# takes a list, so "3 x 8 @ 235" is one request. All the sets are saved or none of them are
+@router.post("/workouts/{workout_id}/sets", response_model=list[SetEntryResponse])
+def create_sets(entries: Annotated[list[SetEntryCreate], Body(min_length=1)], workout_id: int, session: Session = Depends(get_session)):
+
+    if session.get(Workout, workout_id) is None:
+        raise HTTPException(status_code=404, detail="Invalid ID, workout not found")
+
+    # every set gets checked before any are added, so one bad set stops the whole list
+    newEntries = []
+    for number, entry in enumerate(entries, start=1):
+        try:
+            newEntries.append(build_set(entry, workout_id, session))
+        except HTTPException as exc:
+            # say which set is the problem
+            raise HTTPException(status_code=exc.status_code, detail=f"Set {number}: {exc.detail}")
+
+    # one commit for the whole list = one transaction
+    session.add_all(newEntries)
     session.commit()
-    session.refresh(newEntry)
-    return newEntry
+    for newEntry in newEntries:
+        session.refresh(newEntry)
+    return newEntries
 
 @router.get("/sets/{set_id}", response_model=SetEntryResponse)
 def get_set(set_id: int, session: Session = Depends(get_session)):

@@ -38,3 +38,21 @@ def test_patch_null_date_rejected(client):
     assert get_response.status_code == 200, get_response.text
     assert get_response.json()["performed_on"] == "2026-10-19", get_response.text
 
+
+
+# ----------- EXERCISE NAMES -----------
+
+def test_workouts_list_their_exercises_in_the_order_they_were_started(client):
+    def exercise(name):
+        body = {"name": name, "muscle_group": "Chest", "load_type": "external"}
+        return client.post("/exercises", json=body).json()["id"]
+
+    # Made in the opposite order, so sorting by exercise id or name would fail
+    dips, bench = exercise("Dips"), exercise("Bench Press")
+    workout, empty = create(client), create(client)
+    sets = [{"exercise_id": e, "weight": 100, "reps": 5} for e in (bench, dips, bench)]
+    assert client.post(f"/workouts/{workout['id']}/sets", json=sets).status_code == 200
+
+    names = {w["id"]: w["exercises"] for w in client.get("/workouts").json()}
+    assert names == {workout["id"]: ["Bench Press", "Dips"], empty["id"]: []}
+    assert client.get(f"/workouts/{workout['id']}").json()["exercises"] == ["Bench Press", "Dips"]
